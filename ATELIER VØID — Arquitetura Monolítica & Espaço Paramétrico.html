@@ -1,0 +1,3808 @@
+<!doctype html>
+<html lang="pt-BR" class="dark scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+      ATELIER VØID — Arquitetura Monolítica &amp; Engenharia Espacial
+    </title>
+
+    <!-- Google Fonts: Syne, Space Grotesk, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              void: "#0A0A0C",
+              concrete: "#121216",
+              basalt: "#19191F",
+              paper: "#EAE7E1",
+              ash: "#8E8B84",
+              copper: "#D97736",
+            },
+            fontFamily: {
+              sans: ['"Space Grotesk"', "sans-serif"],
+              display: ['"Syne"', "sans-serif"],
+              mono: ['"JetBrains Mono"', "monospace"],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+      :root {
+        --bg-void: #0a0a0c;
+        --text-paper: #eae7e1;
+        --accent-copper: #d97736;
+      }
+
+      html,
+      body {
+        background-color: #0a0a0c;
+        color: #eae7e1;
+        overflow-x: hidden;
+        font-family: "Space Grotesk", sans-serif;
+      }
+
+      /* Subtle Architectural Structural Grid Background */
+      .arch-grid-bg {
+        background-image:
+          linear-gradient(
+            to right,
+            rgba(255, 255, 255, 0.025) 1px,
+            transparent 1px
+          ),
+          linear-gradient(
+            to bottom,
+            rgba(255, 255, 255, 0.025) 1px,
+            transparent 1px
+          );
+        background-size: 72px 72px;
+      }
+
+      /* Custom CAD Crosshair Cursor (Desktop Pointer Devices) */
+      @media (hover: hover) and (pointer: fine) {
+        body.cad-cursor-active,
+        body.cad-cursor-active a,
+        body.cad-cursor-active button,
+        body.cad-cursor-active input,
+        body.cad-cursor-active select,
+        body.cad-cursor-active canvas {
+          cursor: none !important;
+        }
+      }
+
+      #cad-cursor {
+        pointer-events: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 9999;
+        transform: translate3d(-100px, -100px, 0);
+        transition: opacity 0.2s ease;
+      }
+
+      /* Custom Range Sliders */
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        background: rgba(255, 255, 255, 0.14);
+        height: 2px;
+        border-radius: 0;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        background: #d97736;
+        border: 1px solid #eae7e1;
+        cursor: pointer;
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 14px;
+        height: 14px;
+        background: #d97736;
+        border: 1px solid #eae7e1;
+        border-radius: 0;
+        cursor: pointer;
+      }
+
+      /* Custom Thin Scrollbar */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0a0a0c;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #2a2a32;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #d97736;
+      }
+
+      /* Smooth Reveal Animation */
+      .reveal-block {
+        opacity: 0;
+        transform: translateY(20px);
+        transition:
+          opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .reveal-block.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Projected 3D Room Tag */
+      .bim-room-tag {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        transition:
+          border-color 0.2s ease,
+          background-color 0.2s ease,
+          transform 0.15s ease;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body
+    class="bg-void text-paper arch-grid-bg antialiased selection:bg-copper selection:text-void"
+  >
+    <!-- Custom CAD Crosshair Cursor -->
+    <div id="cad-cursor" class="hidden md:block opacity-0">
+      <div class="relative">
+        <!-- Horizontal & Vertical Hairlines -->
+        <div class="absolute -left-5 top-0 w-10 h-[1px] bg-copper/80"></div>
+        <div class="absolute left-0 -top-5 w-[1px] h-10 bg-copper/80"></div>
+        <!-- Center Reticle -->
+        <div
+          id="cad-reticle"
+          class="w-3 h-3 -ml-[6px] -mt-[6px] border border-copper transition-transform duration-150"
+        ></div>
+        <!-- Live Coordinate Readout -->
+        <div
+          id="cad-coords"
+          class="absolute left-3 top-3 font-mono text-[9px] leading-tight tracking-wider text-copper bg-void/90 border border-copper/35 px-1.5 py-0.5 whitespace-nowrap"
+        >
+          X:0000 Y:0000 Z:+00.0m
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- FIXED TECHNICAL HEADER / TOP TELEMETRY BAR                            -->
+    <!-- ===================================================================== -->
+    <header
+      class="fixed top-0 left-0 right-0 z-40 bg-void/85 backdrop-blur-md border-b border-white/10"
+    >
+        <!-- Aviso apenas para Mobile -->
+<div class="md:hidden bg-copper/15 border-b border-copper/40 px-4 py-2 text-center font-mono text-[16px] text-copper tracking-wider">
+  [ EXPERIÊNCIA 3D INTERATIVA — ABRA PELO COMPUTADOR PARA MELHOR DESEMPENHO ]
+</div>
+      <div
+        class="max-w-[1600px] mx-auto px-4 sm:px-8 h-14 flex items-center justify-between"
+      >
+        <!-- Brand Identity -->
+        <a href="#topo" class="interactable flex items-center gap-3 group">
+          <div
+            class="w-6 h-6 border border-copper flex items-center justify-center bg-copper/10 group-hover:bg-copper transition-colors"
+          >
+            <div class="w-2 h-2 bg-copper group-hover:bg-void"></div>
+          </div>
+          <span
+            class="font-display font-bold tracking-[0.18em] text-sm sm:text-base text-white"
+          >
+            ATELIER <span class="text-copper">VØID</span>
+          </span>
+        </a>
+
+        <!-- Center Technical Status -->
+        <div
+          class="hidden xl:flex items-center gap-6 font-mono text-[10px] tracking-[0.2em] text-ash uppercase"
+        >
+          <span>SÃO PAULO // ZÜRICH // LISBOA</span>
+          <span class="text-white/20">|</span>
+          <span class="flex items-center gap-2 text-paper">
+            <span
+              class="w-1.5 h-1.5 bg-emerald-400 inline-block animate-pulse"
+            ></span>
+            BIM / WEBGL ENGINE ATIVO
+          </span>
+        </div>
+
+        <!-- Right Direct Navigation -->
+        <nav class="flex items-center gap-2 sm:gap-4">
+          <a
+            href="#manifesto"
+            class="interactable hidden md:inline-block font-mono text-[11px] text-ash hover:text-copper tracking-wider px-2 py-1 transition-colors"
+            >05.MANIFESTO</a
+          >
+          <a
+            href="#obras"
+            class="interactable hidden md:inline-block font-mono text-[11px] text-ash hover:text-copper tracking-wider px-2 py-1 transition-colors"
+            >04.OBRAS</a
+          >
+          <a
+            href="#plantas-bim"
+            class="interactable font-mono text-[11px] text-copper hover:text-white tracking-wider px-2.5 py-1 border border-copper/40 bg-copper/10 transition-colors"
+            >03.ESTUDOS 3D</a
+          >
+          <a
+            href="#metodo"
+            class="interactable hidden lg:inline-block font-mono text-[11px] text-ash hover:text-copper tracking-wider px-2 py-1 transition-colors"
+            >02.MÉTODO</a
+          >
+          <a
+            href="#contato"
+            class="interactable font-mono text-[11px] bg-paper text-void hover:bg-copper font-semibold tracking-wider px-3 py-1.5 transition-colors"
+            >01.DIAGNÓSTICO</a
+          >
+        </nav>
+      </div>
+    </header>
+
+
+
+    <main id="topo">
+      <!-- ===================================================================== -->
+      <!-- HERO SECTION: INTERACTIVE 3D ARCHITECTURAL TOWER NAVIGATION           -->
+      <!-- ===================================================================== -->
+      <section
+        class="relative min-h-screen pt-14 flex flex-col justify-between border-b border-white/10 overflow-hidden"
+      >
+        <!-- Full-Viewport 3D Tower Canvas Container -->
+        <div
+          id="hero-canvas-container"
+          class="absolute inset-0 z-0 w-full h-full"
+        ></div>
+
+        <!-- Subtle Radial Vignette for Editorial Contrast -->
+        <div
+          class="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-void via-void/75 to-transparent lg:w-3/5"
+        ></div>
+        <div
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-32 z-10 bg-gradient-to-t from-void to-transparent"
+        ></div>
+
+        <!-- Hero Foreground UI Overlay -->
+        <div
+          class="relative z-20 max-w-[1600px] w-full mx-auto px-4 sm:px-8 pt-8 sm:pt-12 pb-8 flex-1 flex flex-col justify-between pointer-events-none"
+        >
+          <!-- Top Row: Editorial Statement & Camera Controls -->
+          <div
+            class="flex flex-col lg:flex-row lg:items-start justify-between gap-6"
+          >
+            <div class="max-w-xl">
+              <div
+                class="inline-flex items-center gap-2.5 font-mono text-[11px] tracking-[0.22em] text-copper uppercase mb-4 bg-void/80 border border-copper/35 px-3 py-1 backdrop-blur-sm"
+              >
+                <span class="w-1.5 h-1.5 bg-copper"></span>
+                <span>TORRE MONOLITO — NAVEGUE PELOS PAVIMENTOS 3D</span>
+              </div>
+
+              <h1
+                class="font-display text-4xl sm:text-6xl xl:text-7xl font-bold tracking-[-0.03em] leading-[0.95] text-paper"
+              >
+                ARQUITETURA<br />
+                <span class="text-white">COMO ATIVO</span><br />
+                <span class="text-copper">ESTRATÉGICO.</span>
+              </h1>
+
+              <p
+                class="mt-5 text-sm sm:text-base text-ash font-light leading-relaxed max-w-md bg-void/60 backdrop-blur-sm p-2 -ml-2"
+              >
+                Projetamos edifícios, residências e espaços de alto desempenho
+                com rigor paramétrico, engenharia BIM e valorização patrimonial
+                comprovada.
+              </p>
+
+              <!-- High-Conversion Hero CTAs -->
+              <div
+                class="pointer-events-auto flex flex-wrap items-center gap-3 mt-6"
+              >
+                <a
+                  href="#contato"
+                  class="interactable inline-flex items-center gap-2 px-5 py-3.5 bg-copper text-void font-mono text-xs font-bold tracking-[0.16em] uppercase hover:bg-white transition-colors"
+                >
+                  AGENDAR DIAGNÓSTICO TÉCNICO →
+                </a>
+                <a
+                  href="#plantas-bim"
+                  class="interactable inline-flex items-center gap-2 px-5 py-3.5 bg-void/85 border border-white/25 text-paper font-mono text-xs tracking-[0.16em] uppercase hover:border-copper hover:text-copper transition-colors backdrop-blur-md"
+                >
+                  EXPLORAR ESTUDOS 3D
+                </a>
+              </div>
+            </div>
+
+            <!-- Top-Right 3D Camera & Telemetry Controls -->
+            <div
+              class="pointer-events-auto flex flex-col items-start lg:items-end gap-3 self-start"
+            >
+              <div
+                class="flex items-center gap-1.5 bg-void/90 border border-white/15 p-1.5 backdrop-blur-md"
+              >
+                <button
+                  id="cam-persp-btn"
+                  class="interactable font-mono text-[10px] px-3 py-1.5 bg-copper text-void font-bold tracking-widest uppercase transition-colors"
+                >
+                  PERSPECTIVA 3D
+                </button>
+                <button
+                  id="cam-elev-btn"
+                  class="interactable font-mono text-[10px] px-3 py-1.5 bg-transparent text-paper hover:bg-white/10 tracking-widest uppercase transition-colors"
+                >
+                  CORTE / ELEVAÇÃO
+                </button>
+              </div>
+              <span
+                class="font-mono text-[10px] text-ash bg-void/80 px-2.5 py-1 border border-white/10"
+              >
+                ARRASTE PARA GIRAR • CLIQUE NO ANDAR PARA ACESSAR
+              </span>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Elevation Floor Ruler Navigation + Active Floor Telemetry -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end mt-10">
+            <!-- Interactive Floor Elevation Ruler (7 cols) -->
+            <div
+              class="lg:col-span-7 pointer-events-auto bg-void/90 border border-white/15 backdrop-blur-md p-4"
+            >
+              <div
+                class="flex items-center justify-between font-mono text-[10px] text-ash tracking-widest uppercase pb-3 mb-3 border-b border-white/10"
+              >
+                <span
+                  >ÍNDICE VERTICAL DE PAVIMENTOS (CLIQUE OU PASSE O
+                  CURSOR)</span
+                >
+                <span class="text-copper">COTA MÁX: +24.0m</span>
+              </div>
+
+              <div
+                id="floor-ruler-list"
+                class="grid grid-cols-1 sm:grid-cols-5 gap-2"
+              >
+                <button
+                  data-floor="4"
+                  class="floor-btn interactable text-left p-2.5 border border-white/10 bg-concrete/80 hover:border-copper transition-all group"
+                >
+                  <div
+                    class="flex items-center justify-between font-mono text-[10px] text-copper mb-1"
+                  >
+                    <span>PAV. 05</span>
+                    <span>+20.0m</span>
+                  </div>
+                  <div
+                    class="font-mono text-xs font-semibold text-white group-hover:text-copper truncate"
+                  >
+                    MANIFESTO
+                  </div>
+                </button>
+
+                <button
+                  data-floor="3"
+                  class="floor-btn interactable text-left p-2.5 border border-white/10 bg-concrete/80 hover:border-copper transition-all group"
+                >
+                  <div
+                    class="flex items-center justify-between font-mono text-[10px] text-copper mb-1"
+                  >
+                    <span>PAV. 04</span>
+                    <span>+15.5m</span>
+                  </div>
+                  <div
+                    class="font-mono text-xs font-semibold text-white group-hover:text-copper truncate"
+                  >
+                    OBRAS &amp; CASES
+                  </div>
+                </button>
+
+                <button
+                  data-floor="2"
+                  class="floor-btn interactable text-left p-2.5 border border-copper bg-copper/15 transition-all group"
+                >
+                  <div
+                    class="flex items-center justify-between font-mono text-[10px] text-copper mb-1"
+                  >
+                    <span>PAV. 03</span>
+                    <span>+11.0m</span>
+                  </div>
+                  <div
+                    class="font-mono text-xs font-semibold text-copper truncate"
+                  >
+                    ESTUDOS 3D
+                  </div>
+                </button>
+
+                <button
+                  data-floor="1"
+                  class="floor-btn interactable text-left p-2.5 border border-white/10 bg-concrete/80 hover:border-copper transition-all group"
+                >
+                  <div
+                    class="flex items-center justify-between font-mono text-[10px] text-copper mb-1"
+                  >
+                    <span>PAV. 02</span>
+                    <span>+06.5m</span>
+                  </div>
+                  <div
+                    class="font-mono text-xs font-semibold text-white group-hover:text-copper truncate"
+                  >
+                    MÉTODO ROI
+                  </div>
+                </button>
+
+                <button
+                  data-floor="0"
+                  class="floor-btn interactable text-left p-2.5 border border-white/10 bg-concrete/80 hover:border-copper transition-all group"
+                >
+                  <div
+                    class="flex items-center justify-between font-mono text-[10px] text-copper mb-1"
+                  >
+                    <span>PAV. 01</span>
+                    <span>+00.0m</span>
+                  </div>
+                  <div
+                    class="font-mono text-xs font-semibold text-white group-hover:text-copper truncate"
+                  >
+                    DIAGNÓSTICO
+                  </div>
+                </button>
+              </div>
+            </div>
+
+            <!-- Live Telemetry Box of Hovered/Selected Tower Floor (5 cols) -->
+            <div
+              class="lg:col-span-5 pointer-events-auto bg-void/90 border border-copper/45 backdrop-blur-md p-4"
+            >
+              <div
+                class="flex items-center justify-between font-mono text-[10px] text-copper tracking-widest uppercase mb-2"
+              >
+                <span id="telemetry-tag"
+                  >PAV. 03 // NÚCLEO DE ENGENHARIA ESPACIAL</span
+                >
+                <span
+                  id="telemetry-level"
+                  class="px-2 py-0.5 bg-copper/15 border border-copper/40"
+                  >+11.0m</span
+                >
+              </div>
+              <div class="flex items-baseline justify-between gap-4 mb-2">
+                <h2
+                  id="telemetry-title"
+                  class="font-display text-lg sm:text-xl font-bold text-white"
+                >
+                  ESTUDOS DE CASO 3D &amp; BIM
+                </h2>
+                <button
+                  id="telemetry-go-btn"
+                  class="interactable font-mono text-[10px] text-void bg-copper px-2.5 py-1 font-bold hover:bg-white transition-colors shrink-0"
+                >
+                  ACESSAR →
+                </button>
+              </div>
+              <div
+                class="grid grid-cols-3 gap-2 pt-2 border-t border-white/10 font-mono text-[10px]"
+              >
+                <div>
+                  <span class="text-ash block">ÁREA LAJE</span>
+                  <span id="telemetry-area" class="text-paper font-medium"
+                    >480,0 m²</span
+                  >
+                </div>
+                <div>
+                  <span class="text-ash block">PÉ-DIREITO</span>
+                  <span id="telemetry-height" class="text-paper font-medium"
+                    >4,20 m</span
+                  >
+                </div>
+                <div>
+                  <span class="text-ash block">SISTEMA</span>
+                  <span id="telemetry-struct" class="text-copper font-medium"
+                    >LAJE PROTENDIDA</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- FLOOR 05: MANIFESTO & STRATEGIC POSITIONING                           -->
+      <!-- ===================================================================== -->
+      <section
+        id="manifesto"
+        class="relative z-20 py-24 lg:py-32 px-4 sm:px-8 bg-void border-b border-white/10"
+      >
+        <div class="max-w-7xl mx-auto">
+          <div
+            class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start reveal-block"
+          >
+            <div class="lg:col-span-5">
+              <div class="inline-flex items-center gap-3 mb-4">
+                <span
+                  class="font-mono text-xs px-2.5 py-1 bg-copper/15 text-copper border border-copper/40"
+                  >PAV. 05 // +20.0m</span
+                >
+                <span
+                  class="font-mono text-xs tracking-[0.2em] text-ash uppercase"
+                  >POSICIONAMENTO</span
+                >
+              </div>
+              <h2
+                class="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.05] text-white"
+              >
+                NÃO DESENHAMOS FACHADAS.
+                <span class="text-copper">RESOLVEMOS VALOR.</span>
+              </h2>
+            </div>
+
+            <div class="lg:col-span-7 space-y-6">
+              <p
+                class="text-lg sm:text-2xl text-paper font-light leading-relaxed"
+              >
+                Em empreendimentos de alto padrão, a arquitetura mal planejada
+                custa caro duas vezes: no desperdício durante a obra e na perda
+                de liquidez do imóvel pronto.
+              </p>
+              <p
+                class="text-sm sm:text-base text-ash font-light leading-relaxed"
+              >
+                O
+                <strong class="text-white font-medium">ATELIER VØID</strong>
+                opera na interseção entre brutalismo silencioso, simulação
+                ambiental e compatibilização BIM rigorosa. Cada linha traçada
+                responde a insolação real, fluxo humano, eficiência estrutural e
+                retorno patrimonial.
+              </p>
+
+              <!-- 3 Strategic Pillars -->
+              <div
+                class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-6 border-t border-white/10"
+              >
+                <div class="bg-concrete border border-white/10 p-4">
+                  <span
+                    class="font-mono text-xl font-bold text-copper block mb-1"
+                    >-28%</span
+                  >
+                  <span
+                    class="font-mono text-[11px] text-white uppercase tracking-wider block mb-1"
+                    >RETRABALHO EM OBRA</span
+                  >
+                  <p class="text-xs text-ash font-light">
+                    Compatibilização prévia em 3D elimina conflitos entre
+                    estrutura e instalações.
+                  </p>
+                </div>
+                <div class="bg-concrete border border-white/10 p-4">
+                  <span
+                    class="font-mono text-xl font-bold text-copper block mb-1"
+                    >+35%</span
+                  >
+                  <span
+                    class="font-mono text-[11px] text-white uppercase tracking-wider block mb-1"
+                    >LIQUIDEZ &amp; VALOR</span
+                  >
+                  <p class="text-xs text-ash font-light">
+                    Plantas flexíveis, iluminação natural e assinatura autoral
+                    atemporal.
+                  </p>
+                </div>
+                <div class="bg-concrete border border-white/10 p-4">
+                  <span
+                    class="font-mono text-xl font-bold text-copper block mb-1"
+                    >100%</span
+                  >
+                  <span
+                    class="font-mono text-[11px] text-white uppercase tracking-wider block mb-1"
+                    >CLAREZA ANTES DA OBRA</span
+                  >
+                  <p class="text-xs text-ash font-light">
+                    Você valida cada ambiente, insolação e metragem em modelo
+                    interativo.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- FLOOR 04: ASYMMETRIC ARCHITECTURAL ARCHIVE ('OBRAS SELECIONADAS')      -->
+      <!-- ===================================================================== -->
+      <section
+        id="obras"
+        class="relative z-20 py-24 lg:py-32 px-4 sm:px-8 bg-basalt/40 border-b border-white/10"
+      >
+        <div class="max-w-7xl mx-auto">
+          <div
+            class="flex flex-col md:flex-row md:items-end justify-between border-b border-white/10 pb-8 mb-14 gap-6 reveal-block"
+          >
+            <div>
+              <div class="flex items-center gap-3 mb-3">
+                <span
+                  class="font-mono text-xs px-2.5 py-1 bg-copper/15 text-copper border border-copper/40"
+                  >PAV. 04 // +15.5m</span
+                >
+                <span
+                  class="font-mono text-xs tracking-[0.2em] text-ash uppercase"
+                  >ARQUIVO DE OBRAS</span
+                >
+              </div>
+              <h2
+                class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white"
+              >
+                OBRAS <span class="text-copper">CONSTRUÍDAS</span>
+              </h2>
+            </div>
+            <p class="font-mono text-xs text-ash max-w-sm">
+              SELEÇÃO DE PROJETOS EXECUTADOS COM FOCO EM CONCRETO APARENTE, AÇO
+              CORTEN E INTEGRAÇÃO TOPOGRÁFICA.
+            </p>
+          </div>
+
+          <!-- Asymmetric Editorial Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Featured Project 01 (7 cols) -->
+            <article
+              class="lg:col-span-7 bg-void border border-white/10 group hover:border-copper/60 transition-colors reveal-block"
+            >
+              <div
+                class="relative aspect-[16/10] bg-concrete overflow-hidden border-b border-white/10"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80"
+                  alt="Casa Basalto — Jardins, São Paulo"
+                  onerror="
+                    this.onerror = null;
+                    this.src =
+                      'https://placehold.co/1200x750/121216/EAE7E1?text=CASA+BASALTO+//+680m2';
+                  "
+                  class="w-full h-full object-cover grayscale contrast-125 group-hover:scale-105 group-hover:grayscale-0 transition-all duration-700"
+                />
+                <div
+                  class="absolute top-4 left-4 bg-void/90 border border-white/15 px-3 py-1 font-mono text-[10px] text-copper"
+                >
+                  OBRA 01 // RESIDENCIAL — 680 m²
+                </div>
+              </div>
+              <div class="p-6 sm:p-8">
+                <div
+                  class="flex flex-wrap items-center justify-between gap-2 mb-3"
+                >
+                  <h3
+                    class="font-display text-2xl font-bold text-white group-hover:text-copper transition-colors"
+                  >
+                    CASA BASALTO
+                  </h3>
+                  <span class="font-mono text-xs text-ash"
+                    >JARDINS, SP // 2025</span
+                  >
+                </div>
+                <p class="text-sm text-ash font-light leading-relaxed mb-6">
+                  Balanço estrutural de 11 metros em concreto protendido
+                  liberando o térreo integrado ao jardim de pedras naturais e
+                  espelho d'água aquecido.
+                </p>
+                <div
+                  class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/10 font-mono text-[11px]"
+                >
+                  <span class="text-paper"
+                    >VÃO LIVRE: <strong class="text-copper">11,4m</strong></span
+                  >
+                  <span class="text-paper"
+                    >PRAZO EXECUTIVO:
+                    <strong class="text-copper">14 MESES</strong></span
+                  >
+                  <a
+                    href="#plantas-bim"
+                    class="interactable text-copper hover:underline"
+                    >VER PLANTA SIMILAR 3D →</a
+                  >
+                </div>
+              </div>
+            </article>
+
+            <!-- Stacked Projects 02 & 03 (5 cols) -->
+            <div class="lg:col-span-5 flex flex-col gap-8">
+              <!-- Project 02 -->
+              <article
+                class="bg-void border border-white/10 group hover:border-copper/60 transition-colors reveal-block"
+              >
+                <div
+                  class="relative aspect-[16/9] bg-concrete overflow-hidden border-b border-white/10"
+                >
+                  <img
+                    src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=900&q=80"
+                    alt="Edifício Kōbō — Vila Olímpia"
+                    onerror="
+                      this.onerror = null;
+                      this.src =
+                        'https://placehold.co/900x506/121216/EAE7E1?text=EDIFICIO+KOBO+//+2.400m2';
+                    "
+                    class="w-full h-full object-cover grayscale contrast-125 group-hover:scale-105 group-hover:grayscale-0 transition-all duration-700"
+                  />
+                  <div
+                    class="absolute top-3 left-3 bg-void/90 border border-white/15 px-2.5 py-1 font-mono text-[10px] text-copper"
+                  >
+                    OBRA 02 // CORPORATIVO — 2.400 m²
+                  </div>
+                </div>
+                <div class="p-6">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <h3
+                      class="font-display text-xl font-bold text-white group-hover:text-copper transition-colors"
+                    >
+                      EDIFÍCIO KŌBŌ
+                    </h3>
+                    <span class="font-mono text-[11px] text-ash"
+                      >ITAIM, SP // 2024</span
+                    >
+                  </div>
+                  <p
+                    class="text-xs sm:text-sm text-ash font-light leading-relaxed mb-4"
+                  >
+                    Fachada dupla com brises metálicos móveis que reduzem em 42%
+                    a carga térmica vespertina.
+                  </p>
+                  <div
+                    class="font-mono text-[10px] text-copper flex justify-between pt-3 border-t border-white/10"
+                  >
+                    <span>CERTIFICAÇÃO LEED GOLD</span>
+                    <span>LAJE NERVURADA</span>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Project 03 -->
+              <article
+                class="bg-void border border-white/10 group hover:border-copper/60 transition-colors reveal-block"
+              >
+                <div
+                  class="relative aspect-[16/9] bg-concrete overflow-hidden border-b border-white/10"
+                >
+                  <img
+                    src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80"
+                    alt="Clínica Aurum — Higienópolis"
+                    onerror="
+                      this.onerror = null;
+                      this.src =
+                        'https://placehold.co/900x506/121216/EAE7E1?text=CLINICA+AURUM+//+340m2';
+                    "
+                    class="w-full h-full object-cover grayscale contrast-125 group-hover:scale-105 group-hover:grayscale-0 transition-all duration-700"
+                  />
+                  <div
+                    class="absolute top-3 left-3 bg-void/90 border border-white/15 px-2.5 py-1 font-mono text-[10px] text-copper"
+                  >
+                    OBRA 03 // SAÚDE &amp; VAREJO — 340 m²
+                  </div>
+                </div>
+                <div class="p-6">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <h3
+                      class="font-display text-xl font-bold text-white group-hover:text-copper transition-colors"
+                    >
+                      INSTITUTO AURUM
+                    </h3>
+                    <span class="font-mono text-[11px] text-ash"
+                      >HIGIENÓPOLIS // 2025</span
+                    >
+                  </div>
+                  <p
+                    class="text-xs sm:text-sm text-ash font-light leading-relaxed mb-4"
+                  >
+                    Arquitetura sensorial em pedra moída, madeira ebanizada e
+                    acústica hospitalar silenciosa.
+                  </p>
+                  <div
+                    class="font-mono text-[10px] text-copper flex justify-between pt-3 border-t border-white/10"
+                  >
+                    <span>ISOLAMENTO STC 58</span>
+                    <span>FLUXO LIMPO</span>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- FLOOR 03: INTERACTIVE 3D CASE STUDIES & BIM FLOOR PLAN EXPLORER       -->
+      <!-- ===================================================================== -->
+      <section
+        id="plantas-bim"
+        class="relative z-20 py-24 lg:py-32 px-4 sm:px-8 bg-concrete border-b border-white/10"
+      >
+        <div class="max-w-[1560px] mx-auto">
+          <!-- Section Header & 5 Case Study Typology Switcher -->
+          <div
+            class="flex flex-col xl:flex-row xl:items-end justify-between border-b border-white/10 pb-8 mb-8 gap-6 reveal-block"
+          >
+            <div>
+              <div class="flex items-center gap-3 mb-3">
+                <span
+                  class="font-mono text-xs px-2.5 py-1 bg-copper/15 text-copper border border-copper/40"
+                  >PAV. 03 // +11.0m</span
+                >
+                <span
+                  class="font-mono text-xs tracking-[0.2em] text-ash uppercase"
+                  >ESTUDOS DE CASO &amp; ENGENHARIA ESPACIAL</span
+                >
+              </div>
+              <h2
+                class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white"
+              >
+                ESTUDOS DE CASO <span class="text-copper">3D / BIM</span>
+              </h2>
+            </div>
+
+            <!-- 5 Diversified Architectural Case Study Tabs -->
+            <div
+              class="flex flex-wrap gap-2"
+              role="tablist"
+              aria-label="Estudos de Caso Arquitetônicos"
+            >
+              <button
+                data-plan="monolito"
+                class="plan-tab interactable font-mono text-[11px] px-3.5 py-2.5 bg-copper text-void font-bold tracking-wider transition-all"
+              >
+                01. RESIDÊNCIA MONOLITO (320m²)
+              </button>
+              <button
+                data-plan="vertice"
+                class="plan-tab interactable font-mono text-[11px] px-3.5 py-2.5 bg-basalt text-paper border border-white/10 hover:border-copper/60 tracking-wider transition-all"
+              >
+                02. COBERTURA VÉRTICE (245m²)
+              </button>
+              <button
+                data-plan="horizonte"
+                class="plan-tab interactable font-mono text-[11px] px-3.5 py-2.5 bg-basalt text-paper border border-white/10 hover:border-copper/60 tracking-wider transition-all"
+              >
+                03. PAVILHÃO HORIZONTE (410m²)
+              </button>
+              <button
+                data-plan="bruma"
+                class="plan-tab interactable font-mono text-[11px] px-3.5 py-2.5 bg-basalt text-paper border border-white/10 hover:border-copper/60 tracking-wider transition-all"
+              >
+                04. LOFT BRUMA (115m²)
+              </button>
+              <button
+                data-plan="essencia"
+                class="plan-tab interactable font-mono text-[11px] px-3.5 py-2.5 bg-basalt text-paper border border-white/10 hover:border-copper/60 tracking-wider transition-all"
+              >
+                05. CLÍNICA ESSÊNCIA (280m²)
+              </button>
+            </div>
+          </div>
+
+          <!-- Interactive 3D Floor Plan Workspace -->
+          <div
+            class="grid grid-cols-1 lg:grid-cols-12 border border-white/15 bg-void"
+          >
+            <!-- Left/Main 3D CAD Viewport (8 cols) -->
+            <div
+              class="lg:col-span-8 relative min-h-[540px] sm:min-h-[700px] border-b lg:border-b-0 lg:border-r border-white/15 overflow-hidden select-none"
+            >
+              <!-- Three.js Floor Plan Canvas -->
+              <div
+                id="floorplan-canvas-container"
+                class="w-full h-full min-h-[540px] sm:min-h-[700px]"
+              ></div>
+
+              <!-- Projected 3D Room HTML Labels Overlay -->
+              <div
+                id="bim-labels-layer"
+                class="absolute inset-0 z-10 pointer-events-none overflow-hidden"
+              ></div>
+
+              <!-- Top-Left CAD View Mode Switcher & Labels/Axes Toggles -->
+              <div
+                class="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2 bg-void/90 backdrop-blur-md border border-white/15 p-2"
+              >
+                <button
+                  id="view-axo-btn"
+                  class="interactable font-mono text-[10px] sm:text-[11px] px-3 py-1.5 bg-copper text-void font-bold tracking-wider"
+                >
+                  AXONOMÉTRICA 3D
+                </button>
+                <button
+                  id="view-cad2d-btn"
+                  class="interactable font-mono text-[10px] sm:text-[11px] px-3 py-1.5 bg-white/5 text-paper hover:bg-white/15 tracking-wider"
+                >
+                  PLANTA BAIXA 2D (CAD)
+                </button>
+                <button
+                  id="toggle-labels-btn"
+                  class="interactable font-mono text-[10px] sm:text-[11px] px-3 py-1.5 bg-white/10 text-copper border border-copper/40 hover:bg-copper/20 tracking-wider"
+                >
+                  AMBIENTES: ON
+                </button>
+                <button
+                  id="toggle-axes-btn"
+                  class="interactable font-mono text-[10px] sm:text-[11px] px-3 py-1.5 bg-white/10 text-paper border border-white/20 hover:border-copper tracking-wider"
+                >
+                  COTAS &amp; EIXOS: ON
+                </button>
+              </div>
+
+              <!-- Top-Right North Compass & Interaction Hint -->
+              <div
+                class="hidden sm:flex absolute top-4 right-4 z-20 items-center gap-3 bg-void/90 backdrop-blur-md border border-white/15 px-3 py-2 font-mono text-[10px] text-ash"
+              >
+                <span>ARRASTE: GIRAR • SCROLL: ZOOM</span>
+                <span class="text-white/20">|</span>
+                <span class="text-copper font-bold">N ↑</span>
+              </div>
+
+              <!-- Bottom CAD Simulation Controls: Exploded Roof & Solar Angle -->
+              <div
+                class="absolute bottom-4 inset-x-4 z-20 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-void/92 backdrop-blur-md border border-white/15 p-3.5"
+              >
+                <div>
+                  <div
+                    class="flex items-center justify-between font-mono text-[10px] tracking-wider uppercase mb-2"
+                  >
+                    <span class="text-paper"
+                      >VISTA EXPLODIDA (LAJE DE COBERTURA)</span
+                    >
+                    <span id="explode-val" class="text-copper font-bold"
+                      >35%</span
+                    >
+                  </div>
+                  <input
+                    id="explode-slider"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="35"
+                    class="interactable w-full"
+                  />
+                </div>
+
+                <div>
+                  <div
+                    class="flex items-center justify-between font-mono text-[10px] tracking-wider uppercase mb-2"
+                  >
+                    <span class="text-paper">SIMULADOR SOLAR (INSOLAÇÃO)</span>
+                    <span id="solar-val" class="text-copper font-bold"
+                      >10:30h</span
+                    >
+                  </div>
+                  <input
+                    id="solar-slider"
+                    type="range"
+                    min="6"
+                    max="18"
+                    step="0.5"
+                    value="10.5"
+                    class="interactable w-full"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Technical Dossier & Case Study Panel (4 cols) -->
+            <div
+              class="lg:col-span-4 p-6 sm:p-7 flex flex-col justify-between bg-concrete/80 lg:max-h-[700px] overflow-y-auto"
+            >
+              <div>
+                <div
+                  class="flex items-center justify-between font-mono text-[10px] text-copper tracking-widest uppercase pb-3 border-b border-white/10"
+                >
+                  <span id="plan-code">PRANCHA ARQ-01 // UNIFAMILIAR</span>
+                  <span id="plan-area-total">320,0 m²</span>
+                </div>
+
+                <h3
+                  id="plan-title"
+                  class="font-display text-xl sm:text-2xl font-bold text-white mt-4 mb-3 tracking-tight"
+                >
+                  RESIDÊNCIA MONOLITO — ACLIVE
+                </h3>
+
+                <!-- Structured Case Study Cards (Challenge, Solution, Impact) -->
+                <div class="space-y-2.5 mb-5">
+                  <div class="bg-void/95 border-l-2 border-white/30 p-3">
+                    <span
+                      class="font-mono text-[9px] text-ash tracking-widest uppercase block mb-1"
+                      >01 // DESAFIO DO TERRENO / BRIEFING</span
+                    >
+                    <p
+                      id="plan-challenge"
+                      class="text-xs text-paper/90 leading-relaxed font-light"
+                    ></p>
+                  </div>
+                  <div class="bg-void/95 border-l-2 border-copper p-3">
+                    <span
+                      class="font-mono text-[9px] text-copper tracking-widest uppercase block mb-1"
+                      >02 // SOLUÇÃO ESPACIAL &amp; ESTRUTURAL</span
+                    >
+                    <p
+                      id="plan-solution"
+                      class="text-xs text-paper/90 leading-relaxed font-light"
+                    ></p>
+                  </div>
+                  <div class="bg-copper/10 border border-copper/35 p-3">
+                    <span
+                      class="font-mono text-[9px] text-copper tracking-widest uppercase block mb-1"
+                      >03 // IMPACTO &amp; RESULTADO</span
+                    >
+                    <p
+                      id="plan-impact"
+                      class="text-xs text-white leading-relaxed font-normal"
+                    ></p>
+                  </div>
+                </div>
+
+                <!-- Technical Datasheet -->
+                <div
+                  class="grid grid-cols-2 gap-2 p-3 bg-void border border-white/10 mb-5 font-mono text-[10px]"
+                >
+                  <div>
+                    <span class="text-ash block">SISTEMA ESTRUTURAL</span>
+                    <span id="plan-system" class="text-paper font-medium"
+                      >CONCRETO PROTENDIDO</span
+                    >
+                  </div>
+                  <div>
+                    <span class="text-ash block">ORIENTAÇÃO SOLAR</span>
+                    <span id="plan-solar" class="text-copper font-medium"
+                      >NORTE / NASCENTE</span
+                    >
+                  </div>
+                </div>
+
+                <!-- Interactive Room List -->
+                <div class="mb-5">
+                  <div class="flex items-center justify-between mb-2">
+                    <span
+                      class="font-mono text-[10px] text-ash tracking-widest uppercase"
+                    >
+                      AMBIENTES (CLIQUE PARA INSPECIONAR)
+                    </span>
+                  </div>
+                  <div
+                    id="room-list"
+                    class="space-y-1.5 max-h-[155px] overflow-y-auto pr-1"
+                  >
+                    <!-- Populated dynamically via JS -->
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-3 pt-2">
+                <!-- Selected Room Technical Specs Box -->
+                <div class="bg-void border border-copper/45 p-3.5">
+                  <div class="flex items-center justify-between mb-1">
+                    <span
+                      class="font-mono text-[9px] text-copper uppercase tracking-wider"
+                      >AMBIENTE SELECIONADO</span
+                    >
+                    <span id="room-dim" class="font-mono text-[10px] text-paper"
+                      >68,5 m² // 9.2m × 7.4m</span
+                    >
+                  </div>
+                  <div
+                    id="room-name"
+                    class="font-display text-sm font-bold text-white mb-0.5"
+                  >
+                    LIVING INTEGRADO
+                  </div>
+                  <p
+                    id="room-spec"
+                    class="font-mono text-[10px] text-ash leading-relaxed"
+                  ></p>
+                </div>
+
+                <!-- Contextual Conversion CTA -->
+                <button
+                  id="similar-project-cta"
+                  class="interactable w-full py-3.5 px-3 bg-copper text-void font-mono text-[11px] font-bold tracking-[0.12em] uppercase hover:bg-white transition-colors"
+                >
+                  TENHO UM PROJETO SEMELHANTE → SOLICITAR DIAGNÓSTICO
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- FLOOR 02: 4-STAGE TECHNICAL METHOD FOCUSED ON CLIENT ROI              -->
+      <!-- ===================================================================== -->
+      <section
+        id="metodo"
+        class="relative z-20 py-24 lg:py-32 px-4 sm:px-8 bg-void border-b border-white/10"
+      >
+        <div class="max-w-7xl mx-auto">
+          <div
+            class="flex flex-col md:flex-row md:items-end justify-between border-b border-white/10 pb-8 mb-14 gap-6 reveal-block"
+          >
+            <div>
+              <div class="flex items-center gap-3 mb-3">
+                <span
+                  class="font-mono text-xs px-2.5 py-1 bg-copper/15 text-copper border border-copper/40"
+                  >PAV. 02 // +06.5m</span
+                >
+                <span
+                  class="font-mono text-xs tracking-[0.2em] text-ash uppercase"
+                  >PROTOCOLO DE ENTREGA</span
+                >
+              </div>
+              <h2
+                class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white"
+              >
+                MÉTODO EM <span class="text-copper">4 ETAPAS</span>
+              </h2>
+            </div>
+            <p class="font-mono text-xs text-ash max-w-md">
+              PROCESSO LINEAR COM MARCOS DE APROVAÇÃO CLAROS PARA ELIMINAR
+              SURPRESAS DE CUSTO, PRAZO E EXECUÇÃO.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Phase 01 -->
+            <div
+              class="border border-white/10 bg-concrete p-7 flex flex-col justify-between reveal-block hover:border-copper/60 transition-colors"
+            >
+              <div>
+                <div
+                  class="flex items-center justify-between font-mono text-xs text-copper mb-6"
+                >
+                  <span>ETAPA // 01</span>
+                  <span>VIABILIDADE</span>
+                </div>
+                <h3 class="font-display text-xl font-bold text-white mb-3">
+                  Estudo de Viabilidade &amp; Massa
+                </h3>
+                <p class="text-sm text-ash font-light leading-relaxed mb-8">
+                  Análise de legislação urbanística, topografia, insolação e
+                  potencial construtivo do lote antes de investir na obra.
+                </p>
+              </div>
+              <div
+                class="pt-4 border-t border-white/10 font-mono text-[10px] flex flex-col gap-1"
+              >
+                <span class="text-ash">RETORNO PARA VOCÊ:</span>
+                <span class="text-copper font-bold"
+                  >CLAREZA ANTES DE CONSTRUIR</span
+                >
+              </div>
+            </div>
+
+            <!-- Phase 02 -->
+            <div
+              class="border border-white/10 bg-concrete p-7 flex flex-col justify-between reveal-block hover:border-copper/60 transition-colors"
+            >
+              <div>
+                <div
+                  class="flex items-center justify-between font-mono text-xs text-copper mb-6"
+                >
+                  <span>ETAPA // 02</span>
+                  <span>ANTEPROJETO</span>
+                </div>
+                <h3 class="font-display text-xl font-bold text-white mb-3">
+                  Anteprojeto BIM &amp; Insolação
+                </h3>
+                <p class="text-sm text-ash font-light leading-relaxed mb-8">
+                  Modelagem espacial completa com validação de fluxos,
+                  iluminação natural, ventilação cruzada e definição de
+                  materiais.
+                </p>
+              </div>
+              <div
+                class="pt-4 border-t border-white/10 font-mono text-[10px] flex flex-col gap-1"
+              >
+                <span class="text-ash">RETORNO PARA VOCÊ:</span>
+                <span class="text-copper font-bold"
+                  >DECISÃO SEGURA &amp; CONFORTO</span
+                >
+              </div>
+            </div>
+
+            <!-- Phase 03 -->
+            <div
+              class="border border-white/10 bg-concrete p-7 flex flex-col justify-between reveal-block hover:border-copper/60 transition-colors"
+            >
+              <div>
+                <div
+                  class="flex items-center justify-between font-mono text-xs text-copper mb-6"
+                >
+                  <span>ETAPA // 03</span>
+                  <span>COMPATIBILIZAÇÃO</span>
+                </div>
+                <h3 class="font-display text-xl font-bold text-white mb-3">
+                  Projeto Executivo &amp; Compatibilização
+                </h3>
+                <p class="text-sm text-ash font-light leading-relaxed mb-8">
+                  Detalhamento construtivo milimétrico integrando arquitetura,
+                  estrutura, hidráulica, elétrica e climatização sem
+                  interferências.
+                </p>
+              </div>
+              <div
+                class="pt-4 border-t border-white/10 font-mono text-[10px] flex flex-col gap-1"
+              >
+                <span class="text-ash">RETORNO PARA VOCÊ:</span>
+                <span class="text-copper font-bold"
+                  >ECONOMIA EM RETRABALHO</span
+                >
+              </div>
+            </div>
+
+            <!-- Phase 04 -->
+            <div
+              class="border border-white/10 bg-concrete p-7 flex flex-col justify-between reveal-block hover:border-copper/60 transition-colors"
+            >
+              <div>
+                <div
+                  class="flex items-center justify-between font-mono text-xs text-copper mb-6"
+                >
+                  <span>ETAPA // 04</span>
+                  <span>EXECUÇÃO</span>
+                </div>
+                <h3 class="font-display text-xl font-bold text-white mb-3">
+                  Acompanhamento Técnico de Obra
+                </h3>
+                <p class="text-sm text-ash font-light leading-relaxed mb-8">
+                  Auditoria técnica de execução, curadoria de fornecedores e
+                  controle rigoroso para que a obra entregue o mesmo padrão do
+                  3D.
+                </p>
+              </div>
+              <div
+                class="pt-4 border-t border-white/10 font-mono text-[10px] flex flex-col gap-1"
+              >
+                <span class="text-ash">RETORNO PARA VOCÊ:</span>
+                <span class="text-copper font-bold"
+                  >VALORIZAÇÃO PATRIMONIAL</span
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- FLOOR 01: SMART LEAD QUALIFICATION & DIAGNOSTIC FORM                  -->
+      <!-- ===================================================================== -->
+      <section
+        id="contato"
+        class="relative z-20 py-24 lg:py-32 px-4 sm:px-8 bg-basalt/50"
+      >
+        <div class="max-w-7xl mx-auto">
+          <div
+            class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start reveal-block"
+          >
+            <!-- Left Direct Positioning & Studio Channels (5 cols) -->
+            <div class="lg:col-span-5">
+              <div class="inline-flex items-center gap-3 mb-4">
+                <span
+                  class="font-mono text-xs px-2.5 py-1 bg-copper/15 text-copper border border-copper/40"
+                  >PAV. 01 // +00.0m</span
+                >
+                <span
+                  class="font-mono text-xs tracking-[0.2em] text-ash uppercase"
+                  >DIAGNÓSTICO DE VIABILIDADE</span
+                >
+              </div>
+              <h2
+                class="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white mb-5"
+              >
+                INICIE SEU <span class="text-copper">DIAGNÓSTICO TÉCNICO.</span>
+              </h2>
+              <p
+                class="text-sm sm:text-base text-ash font-light leading-relaxed mb-8"
+              >
+                Compartilhe os dados básicos do terreno ou imóvel. Nossa equipe
+                de sócios-arquitetos realiza uma leitura preliminar de
+                viabilidade, prazo e escopo antes da reunião.
+              </p>
+
+              <div
+                class="space-y-4 border-t border-white/10 pt-6 font-mono text-xs"
+              >
+                <div>
+                  <span class="text-ash block text-[10px]"
+                    >ESTÚDIO SÃO PAULO</span
+                  >
+                  <span class="text-paper"
+                    >AL. GABRIEL MONTEIRO DA SILVA, 1480 — JARDINS</span
+                  >
+                </div>
+                <div>
+                  <span class="text-ash block text-[10px]"
+                    >NOVOS PROJETOS &amp; INCORPORAÇÕES</span
+                  >
+                  <span class="text-copper">PROJETOS@ATELIERVOID.ARCH</span>
+                </div>
+                <div>
+                  <span class="text-ash block text-[10px]"
+                    >AGENDA DE ATENDIMENTO</span
+                  >
+                  <span class="text-paper"
+                    >3 VAGAS PARA NOVOS PROJETOS NO TRIMESTRE</span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Smart Qualification CAD Form (7 cols) -->
+            <div
+              class="lg:col-span-7 bg-void border border-white/15 p-6 sm:p-10"
+            >
+              <form id="briefing-form" class="space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label
+                      for="lead-name"
+                      class="block font-mono text-[10px] text-ash tracking-widest uppercase mb-2"
+                      >01. NOME / EMPRESA *</label
+                    >
+                    <input
+                      id="lead-name"
+                      type="text"
+                      required
+                      placeholder="Ex: Henrique Vasconcelos"
+                      class="interactable w-full bg-concrete border border-white/15 focus:border-copper px-4 py-3.5 text-sm text-white outline-none transition-colors"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      for="lead-contact"
+                      class="block font-mono text-[10px] text-ash tracking-widest uppercase mb-2"
+                      >02. WHATSAPP OU E-MAIL *</label
+                    >
+                    <input
+                      id="lead-contact"
+                      type="text"
+                      required
+                      placeholder="(11) 99999-0000 / nome@empresa.com"
+                      class="interactable w-full bg-concrete border border-white/15 focus:border-copper px-4 py-3.5 text-sm text-white outline-none transition-colors font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  <div>
+                    <label
+                      for="project-type-select"
+                      class="block font-mono text-[10px] text-ash tracking-widest uppercase mb-2"
+                      >03. TIPOLOGIA DO PROJETO</label
+                    >
+                    <select
+                      id="project-type-select"
+                      class="interactable w-full bg-concrete border border-white/15 focus:border-copper px-4 py-3.5 text-sm text-paper outline-none transition-colors font-mono"
+                    >
+                      <option value="Residência Unifamiliar / Casa Térrea">
+                        Residência Unifamiliar / Casa Térrea
+                      </option>
+                      <option value="Cobertura Duplex / Reforma Estrutural">
+                        Cobertura Duplex / Reforma Estrutural
+                      </option>
+                      <option value="Pavilhão Corporativo / Estúdio & Galeria">
+                        Pavilhão Corporativo / Estúdio &amp; Galeria
+                      </option>
+                      <option value="Loft Compacto / Retrofit Urbano">
+                        Loft Compacto / Retrofit Urbano
+                      </option>
+                      <option value="Clínica / Saúde & Alto Ticket">
+                        Clínica / Saúde &amp; Alto Ticket
+                      </option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      for="project-stage-select"
+                      class="block font-mono text-[10px] text-ash tracking-widest uppercase mb-2"
+                      >04. ESTÁGIO ATUAL</label
+                    >
+                    <select
+                      id="project-stage-select"
+                      class="interactable w-full bg-concrete border border-white/15 focus:border-copper px-4 py-3.5 text-sm text-paper outline-none transition-colors font-mono"
+                    >
+                      <option value="Já possuo o terreno / imóvel">
+                        Já possuo o terreno / imóvel
+                      </option>
+                      <option value="Em negociação de compra (estudo prévio)">
+                        Em negociação de compra (estudo prévio)
+                      </option>
+                      <option value="Retrofit / Ampliação de imóvel existente">
+                        Retrofit / Ampliação de imóvel existente
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                  <div>
+                    <label
+                      for="lead-area"
+                      class="block font-mono text-[10px] text-ash tracking-widest uppercase mb-2"
+                      >05. ÁREA APROXIMADA</label
+                    >
+                    <input
+                      id="lead-area"
+                      type="text"
+                      placeholder="Ex: 320 m²"
+                      class="interactable w-full bg-concrete border border-white/15 focus:border-copper px-4 py-3.5 text-sm text-white outline-none transition-colors font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      for="lead-city"
+                      class="block font-mono text-[10px] text-ash tracking-widest uppercase mb-2"
+                      >06. CIDADE / BAIRRO</label
+                    >
+                    <input
+                      id="lead-city"
+                      type="text"
+                      placeholder="Ex: São Paulo — Jardins"
+                      class="interactable w-full bg-concrete border border-white/15 focus:border-copper px-4 py-3.5 text-sm text-white outline-none transition-colors"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      for="lead-timeline"
+                      class="block font-mono text-[10px] text-ash tracking-widest uppercase mb-2"
+                      >07. PREVISÃO DE INÍCIO</label
+                    >
+                    <select
+                      id="lead-timeline"
+                      class="interactable w-full bg-concrete border border-white/15 focus:border-copper px-4 py-3.5 text-sm text-paper outline-none transition-colors font-mono"
+                    >
+                      <option value="Imediato (próximos 30 dias)">
+                        Imediato (30 dias)
+                      </option>
+                      <option value="De 2 a 4 meses">De 2 a 4 meses</option>
+                      <option value="Planejamento para o semestre">
+                        Planejamento semestral
+                      </option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    for="lead-notes"
+                    class="block font-mono text-[10px] text-ash tracking-widest uppercase mb-2"
+                    >08. OBSERVAÇÕES TÉCNICAS (ACLIVE, CONDOMÍNIO,
+                    OBJETIVOS)</label
+                  >
+                  <textarea
+                    id="lead-notes"
+                    rows="2"
+                    placeholder="Descreva brevemente o terreno, programa desejado ou metas do empreendimento..."
+                    class="interactable w-full bg-concrete border border-white/15 focus:border-copper px-4 py-3 text-sm text-white outline-none transition-colors"
+                  ></textarea>
+                </div>
+
+                <div
+                  class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2"
+                >
+                  <div
+                    id="form-feedback"
+                    class="hidden bg-copper/15 border border-copper px-4 py-2.5 font-mono text-xs text-copper"
+                  >
+                    ✓ PROTOCOLO REGISTRADO. UM SÓCIO-ARQUITETO ENTRARÁ EM
+                    CONTATO EM ATÉ 24H ÚTEIS.
+                  </div>
+                  <button
+                    type="submit"
+                    class="interactable sm:ml-auto px-8 py-4 bg-copper text-void font-mono text-xs font-bold tracking-[0.2em] uppercase hover:bg-white transition-colors"
+                  >
+                    SOLICITAR DIAGNÓSTICO →
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Minimalist Architectural Footer -->
+    <footer
+      class="bg-void border-t border-white/10 py-10 px-4 sm:px-8 font-mono text-[11px] text-ash"
+    >
+      <div
+        class="max-w-[1600px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4"
+      >
+        <div class="flex items-center gap-3">
+          <span class="text-white font-bold tracking-widest">ATELIER VØID</span>
+          <span>// CAU-SP PJ 84.920-1</span>
+        </div>
+        <div>ARQUITETURA MONOLÍTICA • ENGENHARIA BIM • © 2026</div>
+      </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN INTERACTIVE & THREE.JS APPLICATION SCRIPT                        -->
+    <!-- ===================================================================== -->
+    <script>
+      window.addEventListener("load", function () {
+        // =================================================================
+        // 1. CUSTOM CAD CROSSHAIR CURSOR & LIVE X/Y/Z COORDINATE TELEMETRY
+        // =================================================================
+        const cursorEl = document.getElementById("cad-cursor");
+        const reticleEl = document.getElementById("cad-reticle");
+        const coordsEl = document.getElementById("cad-coords");
+
+        if (
+          window.matchMedia("(hover: hover) and (pointer: fine)").matches &&
+          cursorEl
+        ) {
+          document.body.classList.add("cad-cursor-active");
+          window.addEventListener("mousemove", (e) => {
+            cursorEl.style.opacity = "1";
+            cursorEl.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+
+            const scrollMax = Math.max(
+              1,
+              document.documentElement.scrollHeight - window.innerHeight,
+            );
+            const zElev = (24.0 * (1 - window.scrollY / scrollMax)).toFixed(1);
+            const xPad = String(Math.round(e.clientX)).padStart(4, "0");
+            const yPad = String(Math.round(e.clientY)).padStart(4, "0");
+            coordsEl.textContent = `X:${xPad} Y:${yPad} Z:+${zElev}m`;
+          });
+
+          document.addEventListener("mouseover", (e) => {
+            if (e.target.closest(".interactable")) {
+              reticleEl.style.transform = "scale(1.65) rotate(45deg)";
+              reticleEl.style.borderColor = "#EAE7E1";
+            } else {
+              reticleEl.style.transform = "scale(1) rotate(0deg)";
+              reticleEl.style.borderColor = "#D97736";
+            }
+          });
+        }
+
+        // =================================================================
+        // 2. SCROLL REVEAL OBSERVER
+        // =================================================================
+        const revealEls = document.querySelectorAll(".reveal-block");
+        const revealObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+              }
+            });
+          },
+          { threshold: 0.1 },
+        );
+        revealEls.forEach((el) => revealObserver.observe(el));
+
+        // Guard if Three.js failed to load
+        if (typeof THREE === "undefined") {
+          console.warn("Three.js não carregado.");
+          return;
+        }
+
+        // =================================================================
+        // 3. HERO 3D ARCHITECTURAL TOWER ('TORRE MONOLITO' NAVIGATION)
+        // =================================================================
+        (function initHeroTower() {
+          const container = document.getElementById("hero-canvas-container");
+          if (!container) return;
+
+          const scene = new THREE.Scene();
+          scene.fog = new THREE.FogExp2(0x0a0a0c, 0.022);
+
+          const camera = new THREE.PerspectiveCamera(
+            38,
+            Math.max(1, container.clientWidth) /
+              Math.max(1, container.clientHeight),
+            0.1,
+            150,
+          );
+
+          const renderer = new THREE.WebGLRenderer({
+            antialias: true,
+            alpha: true,
+          });
+          renderer.setSize(container.clientWidth, container.clientHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          container.appendChild(renderer.domElement);
+
+          // Architectural Lighting
+          const ambientLight = new THREE.AmbientLight(0xeae7e1, 0.55);
+          scene.add(ambientLight);
+
+          const keyLight = new THREE.DirectionalLight(0xfff3e6, 1.35);
+          keyLight.position.set(16, 26, 18);
+          keyLight.castShadow = true;
+          keyLight.shadow.mapSize.width = 1024;
+          keyLight.shadow.mapSize.height = 1024;
+          scene.add(keyLight);
+
+          const rimLight = new THREE.DirectionalLight(0xd97736, 0.65);
+          rimLight.position.set(-18, 12, -14);
+          scene.add(rimLight);
+
+          // Master Tower Group (scaled and framed so PAV 01 -> PAV 05 are 100% visible)
+                const towerWorld = new THREE.Group();
+                scene.add(towerWorld);
+
+                const TOWER_SCALE = 0.72;
+                towerWorld.scale.setScalar(TOWER_SCALE);
+
+                function updateTowerScreenOffset() {
+                    if (window.innerWidth >= 1024) {
+                        towerWorld.position.set(3.8, -2.5, 0);
+                    } else {
+                        towerWorld.position.set(0, -2.6, 0);
+                    }
+                }
+                updateTowerScreenOffset();
+
+                function getTowerOrbitCenter() {
+            return new THREE.Vector3(
+              towerWorld.position.x,
+              towerWorld.position.y + 5.6 * TOWER_SCALE,
+              towerWorld.position.z,
+            );
+          }
+
+          // =============================================================
+          // MATERIAIS ARQUITETÔNICOS DE ALTO CONTRASTE
+          // =============================================================
+          const slabConcreteMat = new THREE.MeshStandardMaterial({
+            color: 0x454652,
+            roughness: 0.68,
+            metalness: 0.14,
+          });
+          const darkConcreteMat = new THREE.MeshStandardMaterial({
+            color: 0x1c1d24,
+            roughness: 0.85,
+            metalness: 0.1,
+          });
+          const pillarCreamMat = new THREE.MeshStandardMaterial({
+            color: 0xe3ded3,
+            roughness: 0.48,
+            metalness: 0.08,
+          });
+          const coreMat = new THREE.MeshStandardMaterial({
+            color: 0x0d0d12,
+            roughness: 0.92,
+          });
+          const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xa5bfd4,
+            transparent: true,
+            opacity: 0.28,
+            roughness: 0.1,
+            metalness: 0.55,
+          });
+          const railGlassMat = new THREE.MeshPhysicalMaterial({
+            color: 0x8ea8bd,
+            transparent: true,
+            opacity: 0.36,
+            roughness: 0.12,
+            metalness: 0.45,
+          });
+          const copperMat = new THREE.MeshStandardMaterial({
+            color: 0xd97736,
+            roughness: 0.34,
+            metalness: 0.72,
+          });
+          const waterMat = new THREE.MeshStandardMaterial({
+            color: 0x081118,
+            roughness: 0.08,
+            metalness: 0.9,
+          });
+          const foliageMat = new THREE.MeshStandardMaterial({
+            color: 0x425b46,
+            roughness: 0.82,
+          });
+
+          // =============================================================
+          // EMBASAMENTO URBANO, DEGRAUS, ESPELHO D'ÁGUA E PAISAGISMO
+          // =============================================================
+          const streetBase = new THREE.Mesh(
+            new THREE.BoxGeometry(17.5, 0.25, 15.0),
+            darkConcreteMat,
+          );
+          streetBase.position.y = -0.35;
+          streetBase.receiveShadow = true;
+          towerWorld.add(streetBase);
+
+          const plinth = new THREE.Mesh(
+            new THREE.BoxGeometry(13.2, 0.38, 11.2),
+            slabConcreteMat,
+          );
+          plinth.position.set(0.5, -0.04, 0.3);
+          plinth.receiveShadow = true;
+          towerWorld.add(plinth);
+
+          // Degraus largos de acesso frontal
+          for (let s = 0; s < 3; s++) {
+            const step = new THREE.Mesh(
+              new THREE.BoxGeometry(4.4, 0.11, 0.46),
+              pillarCreamMat,
+            );
+            step.position.set(-2.1, -0.2 + s * 0.09, 5.95 - s * 0.34);
+            towerWorld.add(step);
+          }
+
+          // Espelho d'água frontal escuro com borda definida
+          const pool = new THREE.Mesh(
+            new THREE.BoxGeometry(5.6, 0.08, 3.2),
+            waterMat,
+          );
+          pool.position.set(2.3, 0.17, 3.6);
+          towerWorld.add(pool);
+
+          const poolBorder = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(5.66, 0.1, 3.26)),
+            new THREE.LineBasicMaterial({
+              color: 0x7e7b74,
+              transparent: true,
+              opacity: 0.65,
+            }),
+          );
+          poolBorder.position.copy(pool.position);
+          towerWorld.add(poolBorder);
+
+          // Árvores arquitetônicas minimalistas
+          function addTree(tx, tz, scale) {
+            const tree = new THREE.Group();
+            const trunk = new THREE.Mesh(
+              new THREE.CylinderGeometry(
+                0.08 * scale,
+                0.11 * scale,
+                1.15 * scale,
+                8,
+              ),
+              darkConcreteMat,
+            );
+            trunk.position.y = 0.57 * scale;
+            const crown = new THREE.Mesh(
+              new THREE.SphereGeometry(0.66 * scale, 16, 14),
+              foliageMat,
+            );
+            crown.position.y = 1.3 * scale;
+            crown.castShadow = true;
+            tree.add(trunk, crown);
+            tree.position.set(tx, 0.14, tz);
+            towerWorld.add(tree);
+          }
+          addTree(5.8, 1.5, 1.1);
+          addTree(5.4, -3.6, 0.85);
+          addTree(-5.2, 3.8, 0.92);
+
+          // Ground Architectural Grid
+          const gridHelper = new THREE.GridHelper(34, 34, 0x2e2e38, 0x16161c);
+          gridHelper.position.y = -0.48;
+          towerWorld.add(gridHelper);
+
+          // Núcleo estrutural central escuro + Casa de máquinas no topo
+          const coreMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(2.6, 11.6, 2.6),
+            coreMat,
+          );
+          coreMesh.position.set(0.1, 5.9, -0.2);
+          towerWorld.add(coreMesh);
+
+          const penthouseBox = new THREE.Mesh(
+            new THREE.BoxGeometry(3.4, 0.95, 3.1),
+            darkConcreteMat,
+          );
+          penthouseBox.position.set(0.1, 11.8, -0.2);
+          towerWorld.add(penthouseBox);
+
+          const beaconLight = new THREE.Mesh(
+            new THREE.SphereGeometry(0.12, 12, 12),
+            new THREE.MeshBasicMaterial({ color: 0xd97736 }),
+          );
+          beaconLight.position.set(0.1, 12.42, -0.2);
+          towerWorld.add(beaconLight);
+
+          // =============================================================
+          // OS 5 PAVIMENTOS ESCALONADOS COM VARANDAS PROFUNDAS
+          // =============================================================
+          const FLOORS_META = [
+            {
+              index: 0,
+              target: "#contato",
+              tag: "PAV. 01 // LOBBY & DIAGNÓSTICO",
+              level: "+00.0m",
+              title: "01. DIAGNÓSTICO & CONTATO",
+              area: "540,0 m²",
+              height: "4,80 m (DUPLO)",
+              struct: "PILOTIS CONCRETO",
+              yBase: 0.16,
+              floorH: 2.45,
+              w: 6.8,
+              d: 5.8,
+              offsetX: 0.0,
+              offsetZ: -0.2,
+            },
+            {
+              index: 1,
+              target: "#metodo",
+              tag: "PAV. 02 // PROTOCOLO DE ENTREGA",
+              level: "+06.5m",
+              title: "02. MÉTODO EM 4 ETAPAS (ROI)",
+              area: "460,0 m²",
+              height: "3,90 m",
+              struct: "BRISES HORIZONTAIS",
+              yBase: 2.66,
+              floorH: 2.1,
+              w: 7.4,
+              d: 6.1,
+              offsetX: 0.25,
+              offsetZ: -0.05,
+            },
+            {
+              index: 2,
+              target: "#plantas-bim",
+              tag: "PAV. 03 // NÚCLEO DE ENGENHARIA ESPACIAL",
+              level: "+11.0m",
+              title: "03. ESTUDOS DE CASO 3D / BIM",
+              area: "480,0 m²",
+              height: "4,20 m",
+              struct: "BALANÇO PANORÂMICO",
+              yBase: 4.82,
+              floorH: 2.15,
+              w: 8.2,
+              d: 6.5,
+              offsetX: -0.85,
+              offsetZ: 0.45,
+            },
+            {
+              index: 3,
+              target: "#obras",
+              tag: "PAV. 04 // ACERVO EXECUTIVO",
+              level: "+15.5m",
+              title: "04. OBRAS CONSTRUÍDAS",
+              area: "440,0 m²",
+              height: "3,90 m",
+              struct: "MONTANTES VERTICAIS",
+              yBase: 7.03,
+              floorH: 2.1,
+              w: 7.6,
+              d: 6.2,
+              offsetX: 0.55,
+              offsetZ: -0.25,
+            },
+            {
+              index: 4,
+              target: "#manifesto",
+              tag: "PAV. 05 // ÁTICO & DIREÇÃO CRIATIVA",
+              level: "+20.0m",
+              title: "05. MANIFESTO & POSICIONAMENTO",
+              area: "360,0 m²",
+              height: "4,40 m",
+              struct: "PÉRGOLA EM COBRE",
+              yBase: 9.19,
+              floorH: 2.15,
+              w: 6.4,
+              d: 5.4,
+              offsetX: -0.1,
+              offsetZ: -0.15,
+            },
+          ];
+
+          const floorGroups = [];
+          const hitMeshes = [];
+
+          FLOORS_META.forEach((f) => {
+            const fg = new THREE.Group();
+            fg.position.set(f.offsetX, f.yBase, f.offsetZ);
+            fg.userData = { baseY: f.yBase, targetY: f.yBase, meta: f };
+
+            // Laje inferior espessa em concreto aparente
+            const slab = new THREE.Mesh(
+              new THREE.BoxGeometry(f.w + 0.55, 0.34, f.d + 0.55),
+              slabConcreteMat,
+            );
+            slab.position.y = 0.17;
+            slab.castShadow = true;
+            slab.receiveShadow = true;
+            fg.add(slab);
+
+            // Laje superior / viga de cobertura espessa
+            const ceiling = new THREE.Mesh(
+              new THREE.BoxGeometry(f.w + 0.5, 0.28, f.d + 0.5),
+              slabConcreteMat,
+            );
+            ceiling.position.y = f.floorH - 0.14;
+            ceiling.castShadow = true;
+            fg.add(ceiling);
+
+            // Linha de destaque (cobre no pavimento selecionado)
+            const edgeMat = new THREE.LineBasicMaterial({
+              color: 0x7e7b74,
+              transparent: true,
+              opacity: 0.42,
+            });
+            const edges = new THREE.LineSegments(
+              new THREE.EdgesGeometry(
+                new THREE.BoxGeometry(f.w + 0.56, f.floorH, f.d + 0.56),
+              ),
+              edgeMat,
+            );
+            edges.position.y = f.floorH / 2;
+            fg.add(edges);
+
+            // Brilho interno quente
+            const glowMat = new THREE.MeshBasicMaterial({
+              color: 0xd97736,
+              transparent: true,
+              opacity: f.index === 2 ? 0.35 : 0.08,
+            });
+            const innerGlow = new THREE.Mesh(
+              new THREE.BoxGeometry(f.w - 1.5, f.floorH - 0.65, f.d - 1.5),
+              glowMat,
+            );
+            innerGlow.position.y = f.floorH / 2;
+            fg.add(innerGlow);
+
+            // Pilares estruturais claros na borda da varanda
+            const pillarGeo = new THREE.CylinderGeometry(
+              0.17,
+              0.17,
+              f.floorH - 0.45,
+              14,
+            );
+            const px = f.w / 2 - 0.12;
+            const pz = f.d / 2 - 0.12;
+            [
+              [-px, -pz],
+              [0, -pz],
+              [px, -pz],
+              [-px, 0],
+              [px, 0],
+              [-px, pz],
+              [0, pz],
+              [px, pz],
+            ].forEach(([cx, cz]) => {
+              const col = new THREE.Mesh(pillarGeo, pillarCreamMat);
+              col.position.set(cx, f.floorH / 2, cz);
+              col.castShadow = true;
+              fg.add(col);
+            });
+
+            // Volume envidraçado RECUADO (criando varanda perimetral real de 0.7m)
+            const glassW = f.w - 1.35;
+            const glassD = f.d - 1.35;
+            const curtain = new THREE.Mesh(
+              new THREE.BoxGeometry(glassW, f.floorH - 0.55, glassD),
+              glassMat,
+            );
+            curtain.position.y = f.floorH / 2;
+            fg.add(curtain);
+
+            if (f.index === 0) {
+              // Térreo: Balcão de recepção iluminado em cobre dentro do lobby recuado
+              const receptionDesk = new THREE.Mesh(
+                new THREE.BoxGeometry(2.3, 0.85, 0.7),
+                copperMat,
+              );
+              receptionDesk.position.set(-0.6, 0.72, 1.15);
+              fg.add(receptionDesk);
+            } else {
+              // Guarda-corpo de vidro na borda externa da laje
+              const rail = new THREE.Mesh(
+                new THREE.BoxGeometry(f.w + 0.42, 0.52, f.d + 0.42),
+                railGlassMat,
+              );
+              rail.position.y = 0.58;
+              fg.add(rail);
+
+              if (f.index === 1) {
+                // Pav. 02: Brises horizontais contínuos em cobre
+                for (let b = 0; b < 4; b++) {
+                  const by = 0.78 + b * 0.33;
+                  const frontBrise = new THREE.Mesh(
+                    new THREE.BoxGeometry(f.w + 0.44, 0.08, 0.14),
+                    copperMat,
+                  );
+                  frontBrise.position.set(0, by, f.d / 2 + 0.18);
+                  const sideBrise = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.14, 0.08, f.d + 0.44),
+                    copperMat,
+                  );
+                  sideBrise.position.set(f.w / 2 + 0.18, by, 0);
+                  fg.add(frontBrise, sideBrise);
+                }
+              } else if (f.index === 3) {
+                // Pav. 04: Montantes verticais esbeltos em cobre
+                const count = 9;
+                for (let m = 0; m <= count; m++) {
+                  const mx = -f.w / 2 + 0.15 + (m * (f.w - 0.3)) / count;
+                  const mullion = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.06, f.floorH - 0.55, 0.1),
+                    copperMat,
+                  );
+                  mullion.position.set(mx, f.floorH / 2, f.d / 2 + 0.05);
+                  fg.add(mullion);
+                }
+              } else if (f.index === 4) {
+                // Pav. 05: Pérgola superior em vigas de cobre sobre a cobertura
+                const beams = 9;
+                for (let p = 0; p < beams; p++) {
+                  const bx = -f.w / 2 + 0.05 + (p * (f.w - 0.1)) / (beams - 1);
+                  const beam = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.13, 0.18, f.d + 0.85),
+                    copperMat,
+                  );
+                  beam.position.set(bx, f.floorH + 0.09, 0);
+                  fg.add(beam);
+                }
+              }
+            }
+
+            // Invisible Raycast Hit Box
+            const hitBox = new THREE.Mesh(
+              new THREE.BoxGeometry(f.w + 0.7, f.floorH + 0.1, f.d + 0.7),
+              new THREE.MeshBasicMaterial({ visible: false }),
+            );
+            hitBox.position.y = f.floorH / 2;
+            hitBox.userData = { floorIndex: f.index };
+            fg.add(hitBox);
+            hitMeshes.push(hitBox);
+
+            fg.userData.edgeMat = edgeMat;
+            fg.userData.glowMat = glowMat;
+            floorGroups.push(fg);
+            towerWorld.add(fg);
+          });
+
+          // Active Floor State & UI Sync
+          let activeFloorIdx = 2; 
+          const floorBtns = document.querySelectorAll(".floor-btn");
+          const telemetryTag = document.getElementById("telemetry-tag");
+          const telemetryLevel = document.getElementById("telemetry-level");
+          const telemetryTitle = document.getElementById("telemetry-title");
+          const telemetryArea = document.getElementById("telemetry-area");
+          const telemetryHeight = document.getElementById("telemetry-height");
+          const telemetryStruct = document.getElementById("telemetry-struct");
+          const telemetryGoBtn = document.getElementById("telemetry-go-btn");
+
+          function setActiveFloor(idx) {
+            activeFloorIdx = idx;
+            const meta = FLOORS_META[idx];
+
+            telemetryTag.textContent = meta.tag;
+            telemetryLevel.textContent = meta.level;
+            telemetryTitle.textContent = meta.title;
+            telemetryArea.textContent = meta.area;
+            telemetryHeight.textContent = meta.height;
+            telemetryStruct.textContent = meta.struct;
+
+            floorBtns.forEach((btn) => {
+              const bIdx = parseInt(btn.getAttribute("data-floor"), 10);
+              if (bIdx === idx) {
+                btn.classList.remove("border-white/10", "bg-concrete/80");
+                btn.classList.add("border-copper", "bg-copper/15");
+              } else {
+                btn.classList.add("border-white/10", "bg-concrete/80");
+                btn.classList.remove("border-copper", "bg-copper/15");
+              }
+            });
+
+            floorGroups.forEach((fg, i) => {
+              const isSel = i === idx;
+              fg.userData.edgeMat.color.setHex(isSel ? 0xd97736 : 0x6e6c66);
+              fg.userData.edgeMat.opacity = isSel ? 0.95 : 0.4;
+              fg.userData.glowMat.opacity = isSel ? 0.36 : 0.07;
+              // Slightly lift floors above the active floor to visually isolate it
+              fg.userData.targetY =
+                fg.userData.baseY + (i > idx ? 0.42 : i === idx ? 0.14 : 0);
+            });
+          }
+          setActiveFloor(2);
+
+          function navigateToFloor(idx) {
+            const meta = FLOORS_META[idx];
+            const targetEl = document.querySelector(meta.target);
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: "smooth" });
+            }
+          }
+
+          floorBtns.forEach((btn) => {
+            const idx = parseInt(btn.getAttribute("data-floor"), 10);
+            btn.addEventListener("mouseenter", () => setActiveFloor(idx));
+            btn.addEventListener("click", () => {
+              setActiveFloor(idx);
+              navigateToFloor(idx);
+            });
+          });
+
+          telemetryGoBtn.addEventListener("click", () =>
+            navigateToFloor(activeFloorIdx),
+          );
+
+          // Camera Orbit & Perspective vs Elevation Presets
+          // Camera Orbit & Perspective vs Elevation Presets
+          let camTheta = 0.62;
+          let camPhi = 1.24;
+          let camRadius = 26.5;
+          let targetTheta = 0.62;
+          let targetPhi = 1.24;
+          let targetRadius = 26.5;
+          let isDragging = false;
+          let dragMoved = false;
+          let prevMouse = { x: 0, y: 0 };
+
+          const perspBtn = document.getElementById("cam-persp-btn");
+          const elevBtn = document.getElementById("cam-elev-btn");
+
+          perspBtn.addEventListener("click", () => {
+            targetTheta = 0.62;
+            targetPhi = 1.24;
+            targetRadius = 26.5;
+            perspBtn.className =
+              "interactable font-mono text-[10px] px-3 py-1.5 bg-copper text-void font-bold tracking-widest uppercase transition-colors";
+            elevBtn.className =
+              "interactable font-mono text-[10px] px-3 py-1.5 bg-transparent text-paper hover:bg-white/10 tracking-widest uppercase transition-colors";
+          });
+
+          elevBtn.addEventListener("click", () => {
+            targetTheta = 0.0;
+            targetPhi = Math.PI / 2;
+            targetRadius = 28.0;
+            elevBtn.className =
+              "interactable font-mono text-[10px] px-3 py-1.5 bg-copper text-void font-bold tracking-widest uppercase transition-colors";
+            perspBtn.className =
+              "interactable font-mono text-[10px] px-3 py-1.5 bg-transparent text-paper hover:bg-white/10 tracking-widest uppercase transition-colors";
+          });
+
+          const raycaster = new THREE.Raycaster();
+          const pointer = new THREE.Vector2();
+
+          function updatePointerNDC(clientX, clientY) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+          }
+
+          renderer.domElement.addEventListener("mousedown", (e) => {
+            isDragging = true;
+            dragMoved = false;
+            prevMouse = { x: e.clientX, y: e.clientY };
+          });
+
+          window.addEventListener("mouseup", () => {
+            isDragging = false;
+          });
+
+          renderer.domElement.addEventListener("mousemove", (e) => {
+            if (isDragging) {
+              const dx = e.clientX - prevMouse.x;
+              const dy = e.clientY - prevMouse.y;
+              if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+              targetTheta -= dx * 0.007;
+              targetPhi = Math.max(
+                0.55,
+                Math.min(1.52, targetPhi - dy * 0.006),
+              );
+              prevMouse = { x: e.clientX, y: e.clientY };
+              return;
+            }
+
+            updatePointerNDC(e.clientX, e.clientY);
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(hitMeshes);
+            if (hits.length > 0) {
+              const fIdx = hits[0].object.userData.floorIndex;
+              if (fIdx !== activeFloorIdx) setActiveFloor(fIdx);
+            }
+          });
+
+          renderer.domElement.addEventListener("click", (e) => {
+            if (dragMoved) return;
+            updatePointerNDC(e.clientX, e.clientY);
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(hitMeshes);
+            if (hits.length > 0) {
+              const fIdx = hits[0].object.userData.floorIndex;
+              setActiveFloor(fIdx);
+              navigateToFloor(fIdx);
+            }
+          });
+
+          // Touch support for Hero 3D Tower
+          renderer.domElement.addEventListener(
+            "touchstart",
+            (e) => {
+              if (e.touches.length === 1) {
+                isDragging = true;
+                dragMoved = false;
+                prevMouse = {
+                  x: e.touches[0].clientX,
+                  y: e.touches[0].clientY,
+                };
+              }
+            },
+            { passive: true },
+          );
+
+          renderer.domElement.addEventListener(
+            "touchmove",
+            (e) => {
+              if (isDragging && e.touches.length === 1) {
+                const dx = e.touches[0].clientX - prevMouse.x;
+                const dy = e.touches[0].clientY - prevMouse.y;
+                if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+                targetTheta -= dx * 0.008;
+                targetPhi = Math.max(
+                  0.55,
+                  Math.min(1.52, targetPhi - dy * 0.006),
+                );
+                prevMouse = {
+                  x: e.touches[0].clientX,
+                  y: e.touches[0].clientY,
+                };
+              }
+            },
+            { passive: true },
+          );
+
+          renderer.domElement.addEventListener("touchend", () => {
+            isDragging = false;
+          });
+
+          // Resize Listener
+          window.addEventListener("resize", () => {
+            if (!container.clientWidth || !container.clientHeight) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            updateTowerScreenOffset();
+          });
+
+          // Animation Loop
+          // Animation Loop
+          let clock = new THREE.Clock();
+          function animateHero() {
+            requestAnimationFrame(animateHero);
+            const elapsed = clock.getElapsedTime();
+
+            if (!isDragging) {
+              targetTheta += 0.0012;
+            }
+
+            camTheta += (targetTheta - camTheta) * 0.08;
+            camPhi += (targetPhi - camPhi) * 0.08;
+            camRadius += (targetRadius - camRadius) * 0.08;
+
+            const center = getTowerOrbitCenter();
+            camera.position.x =
+              center.x + camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+            camera.position.y = center.y + camRadius * Math.cos(camPhi);
+            camera.position.z =
+              center.z + camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+            camera.up.set(0, 1, 0);
+            camera.lookAt(center);
+
+            floorGroups.forEach((fg, idx) => {
+              const bob =
+                idx === activeFloorIdx ? Math.sin(elapsed * 2.5) * 0.03 : 0;
+              fg.position.y +=
+                (fg.userData.targetY + bob - fg.position.y) * 0.12;
+            });
+
+            renderer.render(scene, camera);
+          }
+          animateHero();
+        })();
+
+        // =================================================================
+        // 4. INTERACTIVE 3D CASE STUDIES & BIM FLOOR PLAN EXPLORER
+        //    5 RICH ARCHITECTURAL TYPOLOGIES + REAL FURNITURE + CAD AXES
+        // =================================================================
+        (function initBimExplorer() {
+          const container = document.getElementById(
+            "floorplan-canvas-container",
+          );
+          const labelsLayer = document.getElementById("bim-labels-layer");
+          if (!container || !labelsLayer) return;
+
+          const FLOOR_PLANS_DB = {
+            monolito: {
+              code: "PRANCHA ARQ-01 // UNIFAMILIAR",
+              areaTotal: "320,0 m²",
+              title: "RESIDÊNCIA MONOLITO — ACLIVE",
+              formType: "Residência Unifamiliar / Casa Térrea",
+              challenge:
+                "Implantar uma casa térrea generosa em lote com aclive acentuado sem criar escadas internas cansativas nem perder a conexão com a piscina.",
+              solution:
+                "Planta em L ancorada no platô superior com laje protendida, living integrado ao deck de cumaru e setor íntimo reservado com 3 suítes.",
+              impact:
+                "+24% de área útil permeável, ventilação cruzada integral e redução estimada de 30% no uso de ar-condicionado.",
+              system: "CONCRETO PROTENDIDO",
+              solar: "NORTE / NASCENTE",
+              footprint: { w: 13.0, d: 9.2 },
+              axesX: [
+                { label: "A", pos: -6.35 },
+                { label: "B", pos: -1.6 },
+                { label: "C", pos: 2.3 },
+                { label: "D", pos: 6.35 },
+              ],
+              axesZ: [
+                { label: "1", pos: -4.45 },
+                { label: "2", pos: -0.2 },
+                { label: "3", pos: 4.45 },
+              ],
+              walls: [
+                { x: 0, z: -4.45, w: 13.0, d: 0.28, h: 1.45, type: "solid" },
+                { x: -6.36, z: 0, w: 0.28, d: 9.2, h: 1.45, type: "solid" },
+                { x: 6.36, z: -2.2, w: 0.28, d: 4.8, h: 1.45, type: "solid" },
+                { x: -3.95, z: 4.45, w: 5.1, d: 0.24, h: 1.45, type: "glass" },
+                { x: 2.3, z: 2.1, w: 0.22, d: 4.5, h: 1.45, type: "glass" },
+                { x: -1.6, z: -2.7, w: 0.22, d: 3.5, h: 1.45, type: "solid" },
+                { x: 2.3, z: -3.1, w: 0.22, d: 2.6, h: 1.45, type: "solid" },
+                { x: 2.3, z: -0.45, w: 0.22, d: 0.85, h: 1.45, type: "solid" },
+                { x: 4.35, z: -2.1, w: 4.0, d: 0.2, h: 1.45, type: "solid" },
+                { x: 4.2, z: -3.7, w: 0.18, d: 1.5, h: 1.45, type: "solid" },
+              ],
+              doors: [
+                {
+                  x: 2.3,
+                  z: -1.75,
+                  width: 0.88,
+                  angle: Math.PI / 4,
+                  flipX: 1,
+                  flipZ: 1,
+                },
+                {
+                  x: 3.1,
+                  z: -2.1,
+                  width: 0.82,
+                  angle: -Math.PI / 3,
+                  flipX: 1,
+                  flipZ: -1,
+                },
+              ],
+              deck: { x: 4.35, z: 2.2, w: 4.1, d: 4.6 },
+              pool: { x: 4.5, z: 2.5, w: 3.3, d: 3.5 },
+              furniture: [
+                { kind: "rug", x: -3.9, z: 1.3, w: 3.6, d: 2.8 },
+                { kind: "sofaL", x: -4.7, z: 1.1, rot: 0 },
+                { kind: "coffeeTable", x: -3.8, z: 1.4, w: 1.25, d: 0.75 },
+                { kind: "armchair", x: -2.7, z: 2.1, rot: -0.7 },
+                { kind: "mediaConsole", x: -5.95, z: 1.3, w: 0.45, d: 2.6 },
+                { kind: "diningSet", x: -3.8, z: -2.4, seats: 6 },
+                { kind: "kitchenIsland", x: 0.35, z: -0.6, w: 2.4, d: 0.95 },
+                { kind: "kitchenCounter", x: 0.35, z: -3.95, w: 3.3, d: 0.65 },
+                { kind: "kingBed", x: 4.6, z: -0.9, rot: -Math.PI / 2 },
+                { kind: "wardrobe", x: 2.65, z: -0.95, w: 0.55, d: 2.1 },
+                { kind: "vanity", x: 5.3, z: -4.0, w: 1.6, d: 0.52 },
+                { kind: "showerBox", x: 3.2, z: -3.65, w: 1.6, d: 1.4 },
+                { kind: "lounger", x: 2.75, z: 1.7, rot: 0 },
+                { kind: "lounger", x: 2.75, z: 3.1, rot: 0 },
+              ],
+              rooms: [
+                {
+                  id: "living",
+                  name: "LIVING INTEGRADO",
+                  area: "68,5 m²",
+                  dim: "9.2m × 7.4m",
+                  pos: { x: -3.9, z: 1.4 },
+                  spec: "Piso em basalto levigado, sofá modular em L, painel ripado em freijó e esquadrias piso-teto.",
+                },
+                {
+                  id: "cozinha",
+                  name: "COZINHA GOURMET & JANTAR",
+                  area: "54,0 m²",
+                  dim: "7.5m × 7.2m",
+                  pos: { x: -0.8, z: -1.8 },
+                  spec: "Ilha monolítica em granito preto escovado com cooktop de indução e mesa de jantar para 6 lugares.",
+                },
+                {
+                  id: "suite-master",
+                  name: "SUÍTE MASTER",
+                  area: "42,0 m²",
+                  dim: "7.0m × 6.0m",
+                  pos: { x: 4.4, z: -1.0 },
+                  spec: "Dormitório privativo com cama king-size, closet fechado em marcenaria e ventilação cruzada.",
+                },
+                {
+                  id: "banho-master",
+                  name: "SALA DE BANHO SPA",
+                  area: "18,5 m²",
+                  dim: "4.2m × 4.4m",
+                  pos: { x: 4.5, z: -3.3 },
+                  spec: "Bancada dupla em pedra natural, box amplo com piso em deck de madeira e luz zenital.",
+                },
+                {
+                  id: "piscina-deck",
+                  name: "DECK CUMARU & PISCINA",
+                  area: "62,0 m²",
+                  dim: "8.2m × 7.5m",
+                  pos: { x: 4.3, z: 2.4 },
+                  spec: "Piscina em raia revestida em pedra escura com borda infinita e solário em cumaru.",
+                },
+              ],
+            },
+
+            vertice: {
+              code: "PRANCHA ARQ-02 // DUPLEX",
+              areaTotal: "245,0 m²",
+              title: "COBERTURA VÉRTICE — REFORMA",
+              formType: "Cobertura Duplex / Reforma Estrutural",
+              challenge:
+                "Eliminar a compartimentação rígida original dos anos 1990 sem comprometer pilares portantes nem perder privacidade na ala das suítes.",
+              solution:
+                "Remoção seletiva de alvenarias não estruturais, criação de living panorâmico em 270°, adega/bar central e terraço gourmet com spa suspenso.",
+              impact:
+                "Valorização imobiliária estimada em +38% após retrofit estrutural e iluminação natural triplicada.",
+              system: "PÓRTICO METÁLICO / RETROFIT",
+              solar: "OESTE / PANORÂMICA",
+              footprint: { w: 11.6, d: 10.4 },
+              axesX: [
+                { label: "A", pos: -5.65 },
+                { label: "B", pos: -0.6 },
+                { label: "C", pos: 5.65 },
+              ],
+              axesZ: [
+                { label: "1", pos: -5.05 },
+                { label: "2", pos: 0.2 },
+                { label: "3", pos: 5.05 },
+              ],
+              walls: [
+                { x: 0, z: -5.05, w: 11.6, d: 0.26, h: 1.45, type: "solid" },
+                { x: -5.66, z: -1.4, w: 0.26, d: 7.4, h: 1.45, type: "solid" },
+                { x: 5.66, z: 0, w: 0.26, d: 10.4, h: 1.45, type: "glass" },
+                { x: 0, z: 5.05, w: 11.6, d: 0.24, h: 1.45, type: "glass" },
+                { x: -0.6, z: -2.4, w: 0.22, d: 5.2, h: 1.45, type: "solid" },
+                { x: -3.1, z: -0.4, w: 5.0, d: 0.2, h: 1.45, type: "solid" },
+                { x: -3.1, z: 2.2, w: 5.0, d: 0.22, h: 1.45, type: "solid" },
+                { x: -3.2, z: -3.4, w: 0.18, d: 3.2, h: 1.45, type: "solid" },
+              ],
+              doors: [
+                {
+                  x: -0.6,
+                  z: 1.0,
+                  width: 0.9,
+                  angle: Math.PI / 4,
+                  flipX: -1,
+                  flipZ: 1,
+                },
+                {
+                  x: -1.8,
+                  z: -0.4,
+                  width: 0.82,
+                  angle: -Math.PI / 4,
+                  flipX: 1,
+                  flipZ: -1,
+                },
+              ],
+              deck: { x: 2.5, z: 3.4, w: 6.0, d: 3.1 },
+              pool: { x: 3.5, z: 3.5, w: 3.6, d: 2.2 },
+              furniture: [
+                { kind: "rug", x: 2.5, z: -0.8, w: 3.8, d: 3.0 },
+                { kind: "sofaL", x: 1.6, z: -1.0, rot: 0 },
+                { kind: "coffeeTable", x: 2.6, z: -0.7, w: 1.2, d: 0.7 },
+                { kind: "diningSet", x: 2.5, z: -3.6, seats: 8 },
+                { kind: "kitchenIsland", x: -3.1, z: 3.6, w: 2.8, d: 0.9 },
+                { kind: "kingBed", x: -1.9, z: -2.7, rot: Math.PI / 2 },
+                { kind: "vanity", x: -4.5, z: -4.5, w: 1.8, d: 0.5 },
+                { kind: "showerBox", x: -4.6, z: -1.5, w: 1.6, d: 1.5 },
+                { kind: "kingBed", x: -3.4, z: 0.9, rot: 0 },
+                { kind: "lounger", x: 0.6, z: 3.4, rot: 0 },
+              ],
+              rooms: [
+                {
+                  id: "estar-panoramico",
+                  name: "ESTAR PANORÂMICO 270°",
+                  area: "74,0 m²",
+                  dim: "10.2m × 7.2m",
+                  pos: { x: 2.5, z: -1.4 },
+                  spec: "Sala integrada ao jantar para 8 pessoas com fachada cortina de vidro duplo acústico.",
+                },
+                {
+                  id: "gourmet-integrado",
+                  name: "ADEGA, BAR & GOURMET",
+                  area: "36,5 m²",
+                  dim: "6.2m × 5.8m",
+                  pos: { x: -3.0, z: 3.6 },
+                  spec: "Ilha em quartzo escuro, adega climatizada e conexão direta com o terraço.",
+                },
+                {
+                  id: "suite-cobertura",
+                  name: "SUÍTE MASTER & BANHO",
+                  area: "48,0 m²",
+                  dim: "8.0m × 6.0m",
+                  pos: { x: -2.8, z: -2.8 },
+                  spec: "Suíte isolada acusticamente com banho em mármore escuro e closet linear.",
+                },
+                {
+                  id: "terraco-spa",
+                  name: "TERRAÇO & SPA SUSPENSO",
+                  area: "44,0 m²",
+                  dim: "8.8m × 5.0m",
+                  pos: { x: 2.6, z: 3.4 },
+                  spec: "Deck suspenso com piscina aquecida revestida em basalto e guarda-corpo em vidro.",
+                },
+              ],
+            },
+
+            horizonte: {
+              code: "PRANCHA ARQ-03 // CORPORATIVO",
+              areaTotal: "410,0 m²",
+              title: "PAVILHÃO HORIZONTE — GALERIA",
+              formType: "Pavilhão Corporativo / Estúdio & Galeria",
+              challenge:
+                "Reunir exposição de arte, equipe criativa e residência de convidados sob o mesmo teto sem interferência acústica entre os usos.",
+              solution:
+                "Septos paralelos em concreto aparente que criam zonas programáticas independentes, conectadas visualmente por um espelho d'água interno.",
+              impact:
+                "Redução de 40% no tempo de adaptação de layout graças ao vão livre modular.",
+              system: "SEPTOS DE CONCRETO + AÇO",
+              solar: "ZENITAL / DIFUSA",
+              footprint: { w: 14.0, d: 8.8 },
+              axesX: [
+                { label: "A", pos: -6.85 },
+                { label: "B", pos: -2.2 },
+                { label: "C", pos: 2.5 },
+                { label: "D", pos: 6.85 },
+              ],
+              axesZ: [
+                { label: "1", pos: -4.25 },
+                { label: "2", pos: 0.0 },
+                { label: "3", pos: 4.25 },
+              ],
+              walls: [
+                { x: 0, z: -4.25, w: 14.0, d: 0.3, h: 1.5, type: "solid" },
+                { x: -6.85, z: 0, w: 0.3, d: 8.8, h: 1.5, type: "solid" },
+                { x: 6.85, z: 0, w: 0.3, d: 8.8, h: 1.5, type: "solid" },
+                { x: -2.2, z: 4.25, w: 9.4, d: 0.24, h: 1.5, type: "glass" },
+                { x: 4.65, z: 4.25, w: 4.4, d: 0.28, h: 1.5, type: "solid" },
+                { x: -2.2, z: -1.1, w: 0.26, d: 5.8, h: 1.5, type: "solid" },
+                { x: 2.5, z: 0.8, w: 0.26, d: 6.4, h: 1.5, type: "solid" },
+                { x: 4.7, z: -0.6, w: 4.2, d: 0.2, h: 1.5, type: "solid" },
+              ],
+              doors: [
+                {
+                  x: 2.5,
+                  z: -3.2,
+                  width: 0.95,
+                  angle: Math.PI / 4,
+                  flipX: 1,
+                  flipZ: 1,
+                },
+                {
+                  x: 3.4,
+                  z: -0.6,
+                  width: 0.85,
+                  angle: -Math.PI / 3,
+                  flipX: 1,
+                  flipZ: -1,
+                },
+              ],
+              deck: { x: -4.5, z: 2.4, w: 4.2, d: 3.4 },
+              pool: { x: -4.5, z: 2.5, w: 3.4, d: 2.4 },
+              furniture: [
+                { kind: "rug", x: -4.5, z: -1.5, w: 3.4, d: 2.6 },
+                { kind: "sofaL", x: -5.3, z: -1.6, rot: 0 },
+                { kind: "coffeeTable", x: -4.3, z: -1.4, w: 1.2, d: 0.7 },
+                { kind: "diningSet", x: 0.15, z: -1.2, seats: 8 },
+                { kind: "mediaConsole", x: 0.15, z: -3.8, w: 3.6, d: 0.55 },
+                { kind: "kitchenIsland", x: 0.15, z: 2.4, w: 2.6, d: 0.9 },
+                { kind: "kingBed", x: 4.8, z: 1.6, rot: -Math.PI / 2 },
+                { kind: "vanity", x: 5.5, z: -3.7, w: 1.8, d: 0.52 },
+                { kind: "showerBox", x: 3.4, z: -3.3, w: 1.5, d: 1.5 },
+              ],
+              rooms: [
+                {
+                  id: "galeria-arte",
+                  name: "GALERIA & JARDIM INTERNO",
+                  area: "112,0 m²",
+                  dim: "11.4m × 9.8m",
+                  pos: { x: -4.5, z: -0.6 },
+                  spec: "Nave expositiva com pé-direito amplo, luz difusa e espelho d'água interno.",
+                },
+                {
+                  id: "atelier-criativo",
+                  name: "ESTÚDIO & REUNIÃO",
+                  area: "128,0 m²",
+                  dim: "12.0m × 10.6m",
+                  pos: { x: 0.15, z: 0.4 },
+                  spec: "Estação coletiva central, divisórias envidraçadas e copa técnica de apoio.",
+                },
+                {
+                  id: "residencia-hospedes",
+                  name: "LOFT / HÓSPEDES",
+                  area: "64,0 m²",
+                  dim: "8.8m × 7.2m",
+                  pos: { x: 4.7, z: 1.6 },
+                  spec: "Ala independente com suíte completa, banho em basalto e acesso privativo.",
+                },
+              ],
+            },
+
+            bruma: {
+              code: "PRANCHA ARQ-04 // RETROFIT URBANO",
+              areaTotal: "115,0 m²",
+              title: "LOFT BRUMA — COMPACTO ALTO PADRÃO",
+              formType: "Loft Compacto / Retrofit Urbano",
+              challenge:
+                "Planta urbana estreita (6m de frente) com pouca entrada de luz nos fundos e necessidade de unir moradia, home office e cozinha completa.",
+              solution:
+                "Marcenaria estrutural linear liberando a circulação, cozinha integrada em barra única, suíte elevada com divisória translúcida e varanda verde.",
+              impact:
+                "Ganho de 22% em área de armazenamento oculto sem reduzir a amplitude visual do eixo principal.",
+              system: "MARCENARIA ESTRUTURAL + AÇO",
+              solar: "NORDESTE / FRONTAL",
+              footprint: { w: 11.4, d: 5.8 },
+              axesX: [
+                { label: "A", pos: -5.55 },
+                { label: "B", pos: -0.4 },
+                { label: "C", pos: 5.55 },
+              ],
+              axesZ: [
+                { label: "1", pos: -2.75 },
+                { label: "2", pos: 2.75 },
+              ],
+              walls: [
+                { x: 0, z: -2.75, w: 11.4, d: 0.24, h: 1.45, type: "solid" },
+                { x: 0, z: 2.75, w: 11.4, d: 0.24, h: 1.45, type: "solid" },
+                { x: -5.58, z: 0, w: 0.24, d: 5.8, h: 1.45, type: "glass" },
+                { x: 5.58, z: 0, w: 0.24, d: 5.8, h: 1.45, type: "solid" },
+                { x: 1.4, z: -0.7, w: 0.16, d: 3.9, h: 1.45, type: "glass" },
+                { x: 3.6, z: -1.6, w: 3.8, d: 0.18, h: 1.45, type: "solid" },
+              ],
+              doors: [
+                {
+                  x: 1.4,
+                  z: 1.9,
+                  width: 0.85,
+                  angle: Math.PI / 4,
+                  flipX: 1,
+                  flipZ: -1,
+                },
+              ],
+              deck: { x: -4.6, z: 0, w: 1.8, d: 5.2 },
+              pool: null,
+              furniture: [
+                { kind: "lounger", x: -4.65, z: -1.2, rot: 0 },
+                { kind: "rug", x: -1.8, z: 0.7, w: 2.9, d: 2.2 },
+                { kind: "sofaL", x: -2.4, z: 0.8, rot: 0 },
+                { kind: "coffeeTable", x: -1.4, z: 0.9, w: 1.0, d: 0.6 },
+                { kind: "kitchenCounter", x: -1.1, z: -2.25, w: 4.5, d: 0.62 },
+                { kind: "diningSet", x: 0.2, z: 1.5, seats: 4 },
+                { kind: "kingBed", x: 3.4, z: 0.8, rot: -Math.PI / 2 },
+                { kind: "vanity", x: 4.6, z: -2.25, w: 1.5, d: 0.48 },
+                { kind: "showerBox", x: 2.4, z: -2.1, w: 1.4, d: 1.1 },
+              ],
+              rooms: [
+                {
+                  id: "loft-varanda",
+                  name: "VARANDA VERDE",
+                  area: "14,5 m²",
+                  dim: "5.2m × 2.8m",
+                  pos: { x: -4.6, z: 0.2 },
+                  spec: "Piso em deck cumaru com esquadria recolhível em folha total para ampliar a sala.",
+                },
+                {
+                  id: "loft-living",
+                  name: "LIVING & HOME OFFICE",
+                  area: "42,0 m²",
+                  dim: "7.0m × 6.0m",
+                  pos: { x: -1.6, z: 0.5 },
+                  spec: "Espaço contínuo com sofá modular, marcenaria linear e bancada de trabalho integrada.",
+                },
+                {
+                  id: "loft-cozinha",
+                  name: "COZINHA LINEAR",
+                  area: "18,0 m²",
+                  dim: "4.5m × 4.0m",
+                  pos: { x: -1.0, z: -1.9 },
+                  spec: "Torre de eletros oculta, pedra natural escovada e fita de LED quente sob os armários.",
+                },
+                {
+                  id: "loft-suite",
+                  name: "SUÍTE ELEVADA & BANHO",
+                  area: "34,0 m²",
+                  dim: "5.8m × 5.8m",
+                  pos: { x: 3.4, z: 0.6 },
+                  spec: "Dormitório reservado por painel de vidro canelado com banho compacto de alto acabamento.",
+                },
+              ],
+            },
+
+            essencia: {
+              code: "PRANCHA ARQ-05 // SAÚDE & EXPERIÊNCIA",
+              areaTotal: "280,0 m²",
+              title: "CLÍNICA ESSÊNCIA — ALTO TICKET",
+              formType: "Clínica / Saúde & Alto Ticket",
+              challenge:
+                "Eliminar a sensação fria de ambiente hospitalar garantindo rigor normativo, fluxo limpo e isolamento acústico total entre consultórios.",
+              solution:
+                "Recepção escultural em madeira e pedra, espera segmentada por biombos acústicos, 4 consultórios independentes e corredor técnico reservado.",
+              impact:
+                "Aumento de 35% na percepção de conforto pelos pacientes e fluxo operacional livre de cruzamentos.",
+              system: "DRYWALL ACÚSTICO DUPLO + CONCRETO",
+              solar: "DIFUSA CONTROLADA",
+              footprint: { w: 13.6, d: 8.6 },
+              axesX: [
+                { label: "A", pos: -6.65 },
+                { label: "B", pos: -2.0 },
+                { label: "C", pos: 2.3 },
+                { label: "D", pos: 6.65 },
+              ],
+              axesZ: [
+                { label: "1", pos: -4.15 },
+                { label: "2", pos: 0.0 },
+                { label: "3", pos: 4.15 },
+              ],
+              walls: [
+                { x: 0, z: -4.15, w: 13.6, d: 0.26, h: 1.45, type: "solid" },
+                { x: 0, z: 4.15, w: 13.6, d: 0.24, h: 1.45, type: "glass" },
+                { x: -6.67, z: 0, w: 0.26, d: 8.6, h: 1.45, type: "solid" },
+                { x: 6.67, z: 0, w: 0.26, d: 8.6, h: 1.45, type: "solid" },
+                { x: 2.3, z: -0.9, w: 8.8, d: 0.22, h: 1.45, type: "solid" },
+                { x: 2.3, z: 1.1, w: 8.8, d: 0.22, h: 1.45, type: "solid" },
+                { x: -2.0, z: -2.55, w: 0.22, d: 3.1, h: 1.45, type: "solid" },
+                { x: 2.3, z: -2.55, w: 0.22, d: 3.1, h: 1.45, type: "solid" },
+                { x: 2.3, z: 2.6, w: 0.22, d: 3.0, h: 1.45, type: "solid" },
+              ],
+              doors: [
+                {
+                  x: -0.6,
+                  z: -0.9,
+                  width: 0.85,
+                  angle: -Math.PI / 4,
+                  flipX: 1,
+                  flipZ: -1,
+                },
+                {
+                  x: 3.8,
+                  z: -0.9,
+                  width: 0.85,
+                  angle: -Math.PI / 4,
+                  flipX: 1,
+                  flipZ: -1,
+                },
+                {
+                  x: 3.8,
+                  z: 1.1,
+                  width: 0.85,
+                  angle: Math.PI / 4,
+                  flipX: 1,
+                  flipZ: 1,
+                },
+              ],
+              deck: null,
+              pool: null,
+              furniture: [
+                { kind: "kitchenIsland", x: -4.4, z: -1.4, w: 2.6, d: 0.85 },
+                { kind: "rug", x: -4.4, z: 1.6, w: 3.2, d: 2.4 },
+                { kind: "sofaL", x: -5.2, z: 1.5, rot: 0 },
+                { kind: "coffeeTable", x: -4.2, z: 1.6, w: 1.1, d: 0.65 },
+                { kind: "mediaConsole", x: 0.1, z: -2.8, w: 1.9, d: 0.65 },
+                { kind: "armchair", x: 0.1, z: -1.9, rot: Math.PI },
+                { kind: "mediaConsole", x: 4.5, z: -2.8, w: 1.9, d: 0.65 },
+                { kind: "armchair", x: 4.5, z: -1.9, rot: Math.PI },
+                { kind: "mediaConsole", x: 4.5, z: 2.9, w: 1.9, d: 0.65 },
+                { kind: "armchair", x: 4.5, z: 2.0, rot: 0 },
+                { kind: "kitchenCounter", x: 0.1, z: 3.4, w: 3.2, d: 0.6 },
+              ],
+              rooms: [
+                {
+                  id: "clinica-recepcao",
+                  name: "RECEPÇÃO & ESPERA",
+                  area: "62,0 m²",
+                  dim: "8.6m × 4.6m",
+                  pos: { x: -4.4, z: 0.4 },
+                  spec: "Balcão escultural em pedra natural, iluminação quente indireta e sala de espera segmentada.",
+                },
+                {
+                  id: "clinica-cons1",
+                  name: "CONSULTÓRIO 01 / 02",
+                  area: "48,0 m²",
+                  dim: "4.3m × 3.2m (un.)",
+                  pos: { x: 0.1, z: -2.5 },
+                  spec: "Isolamento acústico com lã de rocha dupla, porta maciça e iluminação dimerizável.",
+                },
+                {
+                  id: "clinica-cons3",
+                  name: "CONSULTÓRIO 03 / 04",
+                  area: "52,0 m²",
+                  dim: "4.4m × 3.2m (un.)",
+                  pos: { x: 4.5, z: -2.5 },
+                  spec: "Salas voltadas à privacidade visual do paciente com lavabo técnico integrado.",
+                },
+                {
+                  id: "clinica-copa",
+                  name: "COPA TÉCNICA & APOIO",
+                  area: "26,0 m²",
+                  dim: "4.3m × 3.0m",
+                  pos: { x: 0.1, z: 2.8 },
+                  spec: "Área reservada para equipe clínica com bancada de esterilização e fluxo limpo.",
+                },
+              ],
+            },
+          };
+
+          const scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x0a0a0c);
+
+          const camera = new THREE.PerspectiveCamera(
+            38,
+            Math.max(1, container.clientWidth) /
+              Math.max(1, container.clientHeight),
+            0.1,
+            120,
+          );
+
+          const renderer = new THREE.WebGLRenderer({ antialias: true });
+          renderer.setSize(container.clientWidth, container.clientHeight);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          container.appendChild(renderer.domElement);
+
+          // Lighting with Real-Time Solar Simulator
+          const hemiLight = new THREE.HemisphereLight(0xeae7e1, 0x1a1a20, 0.7);
+          scene.add(hemiLight);
+
+          const sunLight = new THREE.DirectionalLight(0xfff2df, 1.35);
+          sunLight.castShadow = true;
+          sunLight.shadow.mapSize.width = 2048;
+          sunLight.shadow.mapSize.height = 2048;
+          sunLight.shadow.camera.near = 1;
+          sunLight.shadow.camera.far = 45;
+          const dShadow = 11;
+          sunLight.shadow.camera.left = -dShadow;
+          sunLight.shadow.camera.right = dShadow;
+          sunLight.shadow.camera.top = dShadow;
+          sunLight.shadow.camera.bottom = -dShadow;
+          scene.add(sunLight);
+
+          function updateSunPosition(hour) {
+            const norm = (hour - 6) / 12; // 0 to 1
+            const angle = norm * Math.PI;
+            sunLight.position.set(
+              Math.cos(angle) * 16,
+              Math.max(3.5, Math.sin(angle) * 18),
+              8.5 - norm * 6,
+            );
+          }
+          updateSunPosition(10.5);
+
+          // Ground CAD Grid
+          const cadGrid = new THREE.GridHelper(28, 28, 0x2d2d36, 0x15151b);
+          cadGrid.position.y = -0.02;
+          scene.add(cadGrid);
+
+          // Shared Architectural Materials
+          const slabFloorMat = new THREE.MeshStandardMaterial({
+            color: 0x17171c,
+            roughness: 0.82,
+          });
+          const wallSolidMat = new THREE.MeshStandardMaterial({
+            color: 0xddd8ce,
+            roughness: 0.65,
+          });
+          const wallEdgeMat = new THREE.LineBasicMaterial({ color: 0x6e6c66 });
+          const glassWallMat = new THREE.MeshPhysicalMaterial({
+            color: 0x8fb4cc,
+            transparent: true,
+            opacity: 0.34,
+            roughness: 0.12,
+            metalness: 0.5,
+          });
+          const woodMat = new THREE.MeshStandardMaterial({
+            color: 0x7a4b2a,
+            roughness: 0.65,
+          });
+          const darkStoneMat = new THREE.MeshStandardMaterial({
+            color: 0x24242b,
+            roughness: 0.45,
+          });
+          const upholsteryMat = new THREE.MeshStandardMaterial({
+            color: 0x35353e,
+            roughness: 0.85,
+          });
+          const linenMat = new THREE.MeshStandardMaterial({
+            color: 0xcfc9be,
+            roughness: 0.8,
+          });
+          const copperAccentMat = new THREE.MeshStandardMaterial({
+            color: 0xd97736,
+            roughness: 0.35,
+            metalness: 0.65,
+          });
+          const waterPoolMat = new THREE.MeshStandardMaterial({
+            color: 0x13384a,
+            roughness: 0.15,
+            metalness: 0.7,
+          });
+
+          const planGroup = new THREE.Group();
+          scene.add(planGroup);
+
+          let roofGroup = null;
+          let dimsAxesGroup = null;
+          let roomMarkers = [];
+          let projectedLabels = [];
+          let currentPlanKey = "monolito";
+          let explodeFactor = 0.35;
+          let isCad2D = false;
+          let showLabels = true;
+          let showAxes = true;
+
+          // Helper: Build Realistic 3D Furniture Items
+          function createFurnitureMesh(item) {
+            const fg = new THREE.Group();
+            fg.position.set(item.x, 0.05, item.z);
+            if (item.rot) fg.rotation.y = item.rot;
+
+            switch (item.kind) {
+              case "rug": {
+                const rug = new THREE.Mesh(
+                  new THREE.BoxGeometry(item.w, 0.02, item.d),
+                  new THREE.MeshStandardMaterial({
+                    color: 0x222229,
+                    roughness: 0.95,
+                  }),
+                );
+                rug.position.y = 0.01;
+                rug.receiveShadow = true;
+                fg.add(rug);
+                break;
+              }
+              case "sofaL": {
+                const base1 = new THREE.Mesh(
+                  new THREE.BoxGeometry(2.3, 0.36, 0.88),
+                  upholsteryMat,
+                );
+                base1.position.set(0, 0.18, 0);
+                base1.castShadow = true;
+                const back1 = new THREE.Mesh(
+                  new THREE.BoxGeometry(2.3, 0.64, 0.2),
+                  upholsteryMat,
+                );
+                back1.position.set(0, 0.32, -0.34);
+                back1.castShadow = true;
+                const chaise = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.88, 0.36, 1.75),
+                  upholsteryMat,
+                );
+                chaise.position.set(-0.71, 0.18, 0.44);
+                chaise.castShadow = true;
+                fg.add(base1, back1, chaise);
+                break;
+              }
+              case "coffeeTable": {
+                const top = new THREE.Mesh(
+                  new THREE.BoxGeometry(item.w, 0.06, item.d),
+                  woodMat,
+                );
+                top.position.y = 0.3;
+                top.castShadow = true;
+                const base = new THREE.Mesh(
+                  new THREE.BoxGeometry(item.w * 0.7, 0.27, item.d * 0.7),
+                  darkStoneMat,
+                );
+                base.position.y = 0.14;
+                fg.add(top, base);
+                break;
+              }
+              case "armchair": {
+                const seat = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.76, 0.36, 0.76),
+                  upholsteryMat,
+                );
+                seat.position.y = 0.18;
+                seat.castShadow = true;
+                const back = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.76, 0.62, 0.18),
+                  upholsteryMat,
+                );
+                back.position.set(0, 0.31, -0.29);
+                fg.add(seat, back);
+                break;
+              }
+              case "mediaConsole": {
+                const body = new THREE.Mesh(
+                  new THREE.BoxGeometry(item.w, 0.48, item.d),
+                  woodMat,
+                );
+                body.position.y = 0.24;
+                body.castShadow = true;
+                fg.add(body);
+                break;
+              }
+              case "diningSet": {
+                const tableW =
+                  item.seats >= 8 ? 2.5 : item.seats >= 6 ? 2.0 : 1.45;
+                const tableD = 0.95;
+                const top = new THREE.Mesh(
+                  new THREE.BoxGeometry(tableW, 0.06, tableD),
+                  woodMat,
+                );
+                top.position.y = 0.72;
+                top.castShadow = true;
+                fg.add(top);
+
+                const sideCount = Math.floor(item.seats / 2);
+                for (let s = 0; s < sideCount; s++) {
+                  const cx =
+                    -tableW / 2 +
+                    0.35 +
+                    (s * (tableW - 0.7)) / Math.max(1, sideCount - 1);
+                  [-0.62, 0.62].forEach((cz) => {
+                    const chair = new THREE.Mesh(
+                      new THREE.BoxGeometry(0.42, 0.44, 0.42),
+                      upholsteryMat,
+                    );
+                    chair.position.set(cx, 0.22, cz);
+                    chair.castShadow = true;
+                    fg.add(chair);
+                  });
+                }
+                break;
+              }
+              case "kitchenIsland": {
+                const island = new THREE.Mesh(
+                  new THREE.BoxGeometry(item.w, 0.86, item.d),
+                  darkStoneMat,
+                );
+                island.position.y = 0.43;
+                island.castShadow = true;
+                const cooktop = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.65, 0.02, 0.48),
+                  new THREE.MeshBasicMaterial({ color: 0x09090b }),
+                );
+                cooktop.position.set(-item.w * 0.2, 0.87, 0);
+                const sink = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.55, 0.02, 0.42),
+                  copperAccentMat,
+                );
+                sink.position.set(item.w * 0.22, 0.87, 0);
+                fg.add(island, cooktop, sink);
+                break;
+              }
+              case "kitchenCounter": {
+                const counter = new THREE.Mesh(
+                  new THREE.BoxGeometry(item.w, 0.88, item.d),
+                  darkStoneMat,
+                );
+                counter.position.y = 0.44;
+                counter.castShadow = true;
+                fg.add(counter);
+                break;
+              }
+              case "kingBed": {
+                const frame = new THREE.Mesh(
+                  new THREE.BoxGeometry(1.95, 0.28, 2.15),
+                  woodMat,
+                );
+                frame.position.y = 0.14;
+                const mattress = new THREE.Mesh(
+                  new THREE.BoxGeometry(1.85, 0.24, 2.05),
+                  linenMat,
+                );
+                mattress.position.y = 0.36;
+                mattress.castShadow = true;
+                const headboard = new THREE.Mesh(
+                  new THREE.BoxGeometry(2.1, 0.95, 0.14),
+                  woodMat,
+                );
+                headboard.position.set(0, 0.48, -1.04);
+                const pillow1 = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.68, 0.12, 0.42),
+                  wallSolidMat,
+                );
+                pillow1.position.set(-0.46, 0.52, -0.72);
+                const pillow2 = pillow1.clone();
+                pillow2.position.x = 0.46;
+                fg.add(frame, mattress, headboard, pillow1, pillow2);
+                break;
+              }
+              case "wardrobe": {
+                const ward = new THREE.Mesh(
+                  new THREE.BoxGeometry(item.w, 1.35, item.d),
+                  woodMat,
+                );
+                ward.position.y = 0.68;
+                ward.castShadow = true;
+                fg.add(ward);
+                break;
+              }
+              case "vanity": {
+                const van = new THREE.Mesh(
+                  new THREE.BoxGeometry(item.w, 0.78, item.d),
+                  darkStoneMat,
+                );
+                van.position.y = 0.39;
+                const basin = new THREE.Mesh(
+                  new THREE.BoxGeometry(0.48, 0.08, 0.34),
+                  wallSolidMat,
+                );
+                basin.position.set(0, 0.81, 0);
+                fg.add(van, basin);
+                break;
+              }
+              case "showerBox": {
+                const glassBox = new THREE.Mesh(
+                  new THREE.BoxGeometry(item.w, 1.3, item.d),
+                  glassWallMat,
+                );
+                glassBox.position.y = 0.65;
+                const boxEdges = new THREE.LineSegments(
+                  new THREE.EdgesGeometry(
+                    new THREE.BoxGeometry(item.w, 1.3, item.d),
+                  ),
+                  new THREE.LineBasicMaterial({
+                    color: 0xd97736,
+                    transparent: true,
+                    opacity: 0.5,
+                  }),
+                );
+                boxEdges.position.y = 0.65;
+                fg.add(glassBox, boxEdges);
+                break;
+              }
+              case "lounger": {
+                const bed = new THREE.Mesh(
+                  new THREE.BoxGeometry(1.75, 0.24, 0.68),
+                  linenMat,
+                );
+                bed.position.y = 0.14;
+                bed.castShadow = true;
+                fg.add(bed);
+                break;
+              }
+            }
+            return fg;
+          }
+
+          // Helper: Build Door Leaf + CAD Swing Arc on Floor
+          function createDoorWithSwingArc(door) {
+            const dg = new THREE.Group();
+            dg.position.set(door.x, 0.04, door.z);
+
+            // Half-open 3D Door Leaf
+            const leaf = new THREE.Mesh(
+              new THREE.BoxGeometry(door.width, 1.35, 0.05),
+              copperAccentMat,
+            );
+            leaf.position.set((door.width / 2) * (door.flipX || 1), 0.68, 0);
+            const pivot = new THREE.Group();
+            pivot.add(leaf);
+            pivot.rotation.y = door.angle || Math.PI / 4;
+            dg.add(pivot);
+
+            // Dashed 90-degree CAD Swing Arc on Floor
+            const arcPts = [];
+            const segs = 18;
+            for (let i = 0; i <= segs; i++) {
+              const t = (i / segs) * (Math.PI / 2);
+              const ax = Math.cos(t) * door.width * (door.flipX || 1);
+              const az = Math.sin(t) * door.width * (door.flipZ || 1);
+              arcPts.push(new THREE.Vector3(ax, 0.02, az));
+            }
+            const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPts);
+            const arcMat = new THREE.LineDashedMaterial({
+              color: 0xd97736,
+              dashSize: 0.12,
+              gapSize: 0.08,
+            });
+            const arcLine = new THREE.Line(arcGeo, arcMat);
+            arcLine.computeLineDistances();
+            dg.add(arcLine);
+
+            return dg;
+          }
+
+          // Helper: External CAD Dimension Lines & Structural Grid Axes (A-D / 1-3)
+          function createDimensionLines(data) {
+            const w = data.footprint.w;
+            const d = data.footprint.d;
+            const g = new THREE.Group();
+            const lineMat = new THREE.LineBasicMaterial({
+              color: 0x7a7872,
+              transparent: true,
+              opacity: 0.7,
+            });
+            const axisMat = new THREE.LineDashedMaterial({
+              color: 0xd97736,
+              dashSize: 0.25,
+              gapSize: 0.2,
+              transparent: true,
+              opacity: 0.4,
+            });
+            const tickMat = new THREE.LineBasicMaterial({ color: 0xd97736 });
+
+            const offsetZ = d / 2 + 0.85;
+            const offsetX = w / 2 + 0.85;
+
+            // Front Horizontal Dimension Line
+            const hPts = [
+              new THREE.Vector3(-w / 2, 0.02, offsetZ),
+              new THREE.Vector3(w / 2, 0.02, offsetZ),
+            ];
+            g.add(
+              new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(hPts),
+                lineMat,
+              ),
+            );
+
+            [-w / 2, w / 2].forEach((xPos) => {
+              const ext = [
+                new THREE.Vector3(xPos, 0.02, d / 2 + 0.15),
+                new THREE.Vector3(xPos, 0.02, offsetZ + 0.25),
+              ];
+              g.add(
+                new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints(ext),
+                  lineMat,
+                ),
+              );
+              const tick = [
+                new THREE.Vector3(xPos - 0.15, 0.03, offsetZ + 0.15),
+                new THREE.Vector3(xPos + 0.15, 0.03, offsetZ - 0.15),
+              ];
+              g.add(
+                new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints(tick),
+                  tickMat,
+                ),
+              );
+            });
+
+            // Right Vertical Dimension Line
+            const vPts = [
+              new THREE.Vector3(offsetX, 0.02, -d / 2),
+              new THREE.Vector3(offsetX, 0.02, d / 2),
+            ];
+            g.add(
+              new THREE.Line(
+                new THREE.BufferGeometry().setFromPoints(vPts),
+                lineMat,
+              ),
+            );
+
+            [-d / 2, d / 2].forEach((zPos) => {
+              const ext = [
+                new THREE.Vector3(w / 2 + 0.15, 0.02, zPos),
+                new THREE.Vector3(offsetX + 0.25, 0.02, zPos),
+              ];
+              g.add(
+                new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints(ext),
+                  lineMat,
+                ),
+              );
+              const tick = [
+                new THREE.Vector3(offsetX - 0.15, 0.03, zPos + 0.15),
+                new THREE.Vector3(offsetX + 0.15, 0.03, zPos - 0.15),
+              ];
+              g.add(
+                new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints(tick),
+                  tickMat,
+                ),
+              );
+            });
+
+            // Structural Axes X (A-D) & Z (1-3)
+            if (data.axesX) {
+              data.axesX.forEach((ax) => {
+                const pts = [
+                  new THREE.Vector3(ax.pos, 0.015, -d / 2 - 1.0),
+                  new THREE.Vector3(ax.pos, 0.015, d / 2 + 1.0),
+                ];
+                const line = new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints(pts),
+                  axisMat,
+                );
+                line.computeLineDistances();
+                g.add(line);
+              });
+            }
+            if (data.axesZ) {
+              data.axesZ.forEach((az) => {
+                const pts = [
+                  new THREE.Vector3(-w / 2 - 1.0, 0.015, az.pos),
+                  new THREE.Vector3(w / 2 + 1.0, 0.015, az.pos),
+                ];
+                const line = new THREE.Line(
+                  new THREE.BufferGeometry().setFromPoints(pts),
+                  axisMat,
+                );
+                line.computeLineDistances();
+                g.add(line);
+              });
+            }
+
+            return g;
+          }
+
+          // Select Room Helper
+          function selectRoom(room, index) {
+            document.getElementById("room-name").textContent = room.name;
+            document.getElementById("room-dim").textContent =
+              `${room.area} // ${room.dim}`;
+            document.getElementById("room-spec").textContent = room.spec;
+
+            document.querySelectorAll(".room-item-btn").forEach((btn, i) => {
+              if (i === index) {
+                btn.classList.add(
+                  "border-copper",
+                  "bg-copper/15",
+                  "text-white",
+                );
+                btn.classList.remove("border-white/10", "bg-void", "text-ash");
+              } else {
+                btn.classList.remove(
+                  "border-copper",
+                  "bg-copper/15",
+                  "text-white",
+                );
+                btn.classList.add("border-white/10", "bg-void", "text-ash");
+              }
+            });
+
+            projectedLabels.forEach((pl, i) => {
+              if (i === index) {
+                pl.el.classList.add("border-copper", "bg-void");
+                pl.el.classList.remove("border-white/25", "bg-void/85");
+              } else {
+                pl.el.classList.remove("border-copper", "bg-void");
+                pl.el.classList.add("border-white/25", "bg-void/85");
+              }
+            });
+
+            roomMarkers.forEach((mk, i) => {
+              mk.material.color.setHex(i === index ? 0xd97736 : 0x6e6c66);
+              mk.scale.setScalar(i === index ? 1.35 : 1.0);
+            });
+          }
+
+          // Build Complete 3D Floor Plan Model
+          function buildFloorPlanModel(key) {
+            currentPlanKey = key;
+            const data = FLOOR_PLANS_DB[key];
+
+            while (planGroup.children.length > 0) {
+              planGroup.remove(planGroup.children[0]);
+            }
+            labelsLayer.innerHTML = "";
+            roomMarkers = [];
+            projectedLabels = [];
+
+            // Populate Case Study Sidebar Text
+            document.getElementById("plan-code").textContent = data.code;
+            document.getElementById("plan-area-total").textContent =
+              data.areaTotal;
+            document.getElementById("plan-title").textContent = data.title;
+            document.getElementById("plan-challenge").textContent =
+              data.challenge;
+            document.getElementById("plan-solution").textContent =
+              data.solution;
+            document.getElementById("plan-impact").textContent = data.impact;
+            document.getElementById("plan-system").textContent = data.system;
+            document.getElementById("plan-solar").textContent = data.solar;
+
+            // 1. Base Structural Floor Slab
+            const baseSlab = new THREE.Mesh(
+              new THREE.BoxGeometry(
+                data.footprint.w + 0.5,
+                0.14,
+                data.footprint.d + 0.5,
+              ),
+              slabFloorMat,
+            );
+            baseSlab.position.y = -0.02;
+            baseSlab.receiveShadow = true;
+            planGroup.add(baseSlab);
+
+            // 2. Deck & Pool if present
+            if (data.deck) {
+              const deckMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(data.deck.w, 0.06, data.deck.d),
+                woodMat,
+              );
+              deckMesh.position.set(data.deck.x, 0.04, data.deck.z);
+              deckMesh.receiveShadow = true;
+              planGroup.add(deckMesh);
+            }
+            if (data.pool) {
+              const poolMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(data.pool.w, 0.08, data.pool.d),
+                waterPoolMat,
+              );
+              poolMesh.position.set(data.pool.x, 0.05, data.pool.z);
+              planGroup.add(poolMesh);
+            }
+
+            // 3. Exterior & Interior Walls
+            data.walls.forEach((w) => {
+              const isGlass = w.type === "glass";
+              const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(w.w, w.h, w.d),
+                isGlass ? glassWallMat : wallSolidMat,
+              );
+              mesh.position.set(w.x, w.h / 2 + 0.05, w.z);
+              mesh.castShadow = !isGlass;
+              mesh.receiveShadow = true;
+              planGroup.add(mesh);
+
+              const edges = new THREE.LineSegments(
+                new THREE.EdgesGeometry(new THREE.BoxGeometry(w.w, w.h, w.d)),
+                isGlass
+                  ? new THREE.LineBasicMaterial({
+                      color: 0xd97736,
+                      transparent: true,
+                      opacity: 0.45,
+                    })
+                  : wallEdgeMat,
+              );
+              edges.position.copy(mesh.position);
+              planGroup.add(edges);
+            });
+
+            // 4. Doors & Swing Arcs
+            if (data.doors) {
+              data.doors.forEach((door) => {
+                planGroup.add(createDoorWithSwingArc(door));
+              });
+            }
+
+            // 5. Full-Scale 3D Furniture
+            if (data.furniture) {
+              data.furniture.forEach((item) => {
+                planGroup.add(createFurnitureMesh(item));
+              });
+            }
+
+            // 6. External CAD Dimension Lines & Structural Axes
+            dimsAxesGroup = createDimensionLines(data);
+            dimsAxesGroup.visible = showAxes;
+            planGroup.add(dimsAxesGroup);
+
+            // 7. Exploded Roof / Ceiling Slab Overlay
+            roofGroup = new THREE.Group();
+            const roofWire = new THREE.LineSegments(
+              new THREE.EdgesGeometry(
+                new THREE.BoxGeometry(
+                  data.footprint.w + 0.6,
+                  0.16,
+                  data.footprint.d + 0.6,
+                ),
+              ),
+              new THREE.LineBasicMaterial({
+                color: 0xd97736,
+                transparent: true,
+                opacity: 0.75,
+              }),
+            );
+            const roofPlane = new THREE.Mesh(
+              new THREE.BoxGeometry(
+                data.footprint.w + 0.55,
+                0.08,
+                data.footprint.d + 0.55,
+              ),
+              new THREE.MeshBasicMaterial({
+                color: 0xd97736,
+                transparent: true,
+                opacity: 0.06,
+              }),
+            );
+            roofGroup.add(roofWire, roofPlane);
+            roofGroup.position.y = 1.65 + explodeFactor * 2.2;
+            planGroup.add(roofGroup);
+
+            // 8. Room Floor Markers, Sidebar List & Projected 3D Room Labels
+            const roomListEl = document.getElementById("room-list");
+            roomListEl.innerHTML = "";
+
+            data.rooms.forEach((room, idx) => {
+              // 3D Floor Ring Marker
+              const ring = new THREE.Mesh(
+                new THREE.RingGeometry(0.16, 0.25, 24),
+                new THREE.MeshBasicMaterial({
+                  color: idx === 0 ? 0xd97736 : 0x6e6c66,
+                  side: THREE.DoubleSide,
+                }),
+              );
+              ring.rotation.x = -Math.PI / 2;
+              ring.position.set(room.pos.x, 0.08, room.pos.z);
+              planGroup.add(ring);
+              roomMarkers.push(ring);
+
+              // Sidebar Interactive Button
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.className =
+                "room-item-btn interactable w-full flex items-center justify-between px-3 py-2 border border-white/10 bg-void text-ash font-mono text-[10px] hover:border-copper transition-colors";
+              btn.innerHTML = `<span class="truncate">${room.name}</span><span class="text-copper shrink-0 ml-2">${room.area}</span>`;
+              btn.addEventListener("click", () => selectRoom(room, idx));
+              roomListEl.appendChild(btn);
+
+              // Projected 3D Room HTML Tag
+              const tagEl = document.createElement("div");
+              tagEl.className =
+                "bim-room-tag bg-void/85 border border-white/25 px-2 py-0.5 font-mono text-[9px] text-paper shadow-lg";
+              tagEl.innerHTML = `<span class="font-semibold">${room.name}</span> <span class="text-copper">${room.area}</span>`;
+              labelsLayer.appendChild(tagEl);
+
+              projectedLabels.push({
+                el: tagEl,
+                vec: new THREE.Vector3(room.pos.x, 0.35, room.pos.z),
+              });
+            });
+
+            if (data.rooms.length > 0) {
+              selectRoom(data.rooms[0], 0);
+            }
+          }
+
+          // Initialize Default Plan ('monolito')
+          buildFloorPlanModel("monolito");
+
+          // Typology Tab Buttons
+          const planTabs = document.querySelectorAll(".plan-tab");
+          planTabs.forEach((tab) => {
+            tab.addEventListener("click", () => {
+              const key = tab.getAttribute("data-plan");
+              planTabs.forEach((t) => {
+                if (t === tab) {
+                  t.className =
+                    "plan-tab interactable font-mono text-[11px] px-3.5 py-2.5 bg-copper text-void font-bold tracking-wider transition-all";
+                } else {
+                  t.className =
+                    "plan-tab interactable font-mono text-[11px] px-3.5 py-2.5 bg-basalt text-paper border border-white/10 hover:border-copper/60 tracking-wider transition-all";
+                }
+              });
+              buildFloorPlanModel(key);
+            });
+          });
+
+          // View Controls: Axo 3D vs 2D CAD Blueprint
+          const axoBtn = document.getElementById("view-axo-btn");
+          const cad2dBtn = document.getElementById("view-cad2d-btn");
+          const toggleLabelsBtn = document.getElementById("toggle-labels-btn");
+          const toggleAxesBtn = document.getElementById("toggle-axes-btn");
+          const similarCtaBtn = document.getElementById("similar-project-cta");
+
+          let bimTheta = 0.65;
+          let bimPhi = 0.92;
+          let bimRadius = 18.5;
+          let targetBimTheta = 0.65;
+          let targetBimPhi = 0.92;
+          let targetBimRadius = 18.5;
+
+          axoBtn.addEventListener("click", () => {
+            isCad2D = false;
+            targetBimTheta = 0.65;
+            targetBimPhi = 0.92;
+            targetBimRadius = 18.5;
+            axoBtn.className =
+              "interactable font-mono text-[10px] sm:text-[11px] px-3 py-1.5 bg-copper text-void font-bold tracking-wider";
+            cad2dBtn.className =
+              "interactable font-mono text-[10px] sm:text-[11px] px-3 py-1.5 bg-white/5 text-paper hover:bg-white/15 tracking-wider";
+          });
+
+          cad2dBtn.addEventListener("click", () => {
+            isCad2D = true;
+            targetBimTheta = 0.001;
+            targetBimPhi = 0.05;
+            targetBimRadius = 19.5;
+            cad2dBtn.className =
+              "interactable font-mono text-[10px] sm:text-[11px] px-3 py-1.5 bg-copper text-void font-bold tracking-wider";
+            axoBtn.className =
+              "interactable font-mono text-[10px] sm:text-[11px] px-3 py-1.5 bg-white/5 text-paper hover:bg-white/15 tracking-wider";
+          });
+
+          toggleLabelsBtn.addEventListener("click", () => {
+            showLabels = !showLabels;
+            labelsLayer.style.display = showLabels ? "block" : "none";
+            toggleLabelsBtn.textContent = `AMBIENTES: ${showLabels ? "ON" : "OFF"}`;
+          });
+
+          toggleAxesBtn.addEventListener("click", () => {
+            showAxes = !showAxes;
+            if (dimsAxesGroup) dimsAxesGroup.visible = showAxes;
+            toggleAxesBtn.textContent = `COTAS & EIXOS: ${showAxes ? "ON" : "OFF"}`;
+          });
+
+          // Contextual Conversion CTA -> Pre-selects Project Type & Scrolls to Form
+          similarCtaBtn.addEventListener("click", () => {
+            const data = FLOOR_PLANS_DB[currentPlanKey];
+            const typeSelect = document.getElementById("project-type-select");
+            const areaInput = document.getElementById("lead-area");
+            if (typeSelect && data.formType) {
+              typeSelect.value = data.formType;
+            }
+            if (areaInput && data.areaTotal) {
+              areaInput.value = data.areaTotal;
+            }
+            document
+              .getElementById("contato")
+              .scrollIntoView({ behavior: "smooth" });
+          });
+
+          // Exploded Roof & Solar Angle Sliders
+          const explodeSlider = document.getElementById("explode-slider");
+          const explodeVal = document.getElementById("explode-val");
+          explodeSlider.addEventListener("input", (e) => {
+            const v = parseInt(e.target.value, 10);
+            explodeFactor = v / 100;
+            explodeVal.textContent = `${v}%`;
+            if (roofGroup) {
+              roofGroup.position.y = 1.65 + explodeFactor * 2.2;
+            }
+          });
+
+          const solarSlider = document.getElementById("solar-slider");
+          const solarVal = document.getElementById("solar-val");
+          solarSlider.addEventListener("input", (e) => {
+            const h = parseFloat(e.target.value);
+            const hrs = Math.floor(h);
+            const mins = h % 1 !== 0 ? "30" : "00";
+            solarVal.textContent = `${String(hrs).padStart(2, "0")}:${mins}h`;
+            updateSunPosition(h);
+          });
+
+          // Orbit & Zoom Interaction on 3D Floor Plan Viewport
+          let draggingBim = false;
+          let prevBimMouse = { x: 0, y: 0 };
+
+          renderer.domElement.addEventListener("mousedown", (e) => {
+            draggingBim = true;
+            prevBimMouse = { x: e.clientX, y: e.clientY };
+          });
+          window.addEventListener("mouseup", () => {
+            draggingBim = false;
+          });
+          renderer.domElement.addEventListener("mousemove", (e) => {
+            if (!draggingBim) return;
+            const dx = e.clientX - prevBimMouse.x;
+            const dy = e.clientY - prevBimMouse.y;
+            targetBimTheta -= dx * 0.008;
+            if (!isCad2D) {
+              targetBimPhi = Math.max(
+                0.25,
+                Math.min(1.38, targetBimPhi - dy * 0.007),
+              );
+            }
+            prevBimMouse = { x: e.clientX, y: e.clientY };
+          });
+
+          renderer.domElement.addEventListener(
+            "wheel",
+            (e) => {
+              e.preventDefault();
+              targetBimRadius = Math.max(
+                10.5,
+                Math.min(28.0, targetBimRadius + e.deltaY * 0.01),
+              );
+            },
+            { passive: false },
+          );
+
+          // Touch support for Floor Plan Viewport
+          renderer.domElement.addEventListener(
+            "touchstart",
+            (e) => {
+              if (e.touches.length === 1) {
+                draggingBim = true;
+                prevBimMouse = {
+                  x: e.touches[0].clientX,
+                  y: e.touches[0].clientY,
+                };
+              }
+            },
+            { passive: true },
+          );
+          renderer.domElement.addEventListener(
+            "touchmove",
+            (e) => {
+              if (!draggingBim || e.touches.length !== 1) return;
+              const dx = e.touches[0].clientX - prevBimMouse.x;
+              const dy = e.touches[0].clientY - prevBimMouse.y;
+              targetBimTheta -= dx * 0.009;
+              if (!isCad2D) {
+                targetBimPhi = Math.max(
+                  0.25,
+                  Math.min(1.38, targetBimPhi - dy * 0.007),
+                );
+              }
+              prevBimMouse = {
+                x: e.touches[0].clientX,
+                y: e.touches[0].clientY,
+              };
+            },
+            { passive: true },
+          );
+          renderer.domElement.addEventListener("touchend", () => {
+            draggingBim = false;
+          });
+
+          // Resize Handler
+          window.addEventListener("resize", () => {
+            if (!container.clientWidth || !container.clientHeight) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+          });
+
+          // Update Projected 3D Room HTML Tag Positions
+          function updateProjectedRoomLabels() {
+            if (!showLabels) return;
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            projectedLabels.forEach((item) => {
+              const v = item.vec.clone().project(camera);
+              const x = (v.x * 0.5 + 0.5) * w;
+              const y = (-v.y * 0.5 + 0.5) * h;
+              if (v.z < 1 && x >= 10 && x <= w - 10 && y >= 50 && y <= h - 70) {
+                item.el.style.display = "block";
+                item.el.style.left = `${x}px`;
+                item.el.style.top = `${y}px`;
+              } else {
+                item.el.style.display = "none";
+              }
+            });
+          }
+
+          // Render Loop
+          function animateBim() {
+            requestAnimationFrame(animateBim);
+
+            bimTheta += (targetBimTheta - bimTheta) * 0.1;
+            bimPhi += (targetBimPhi - bimPhi) * 0.1;
+            bimRadius += (targetBimRadius - bimRadius) * 0.1;
+
+            camera.position.x =
+              bimRadius * Math.sin(bimPhi) * Math.sin(bimTheta);
+            camera.position.y = bimRadius * Math.cos(bimPhi);
+            camera.position.z =
+              bimRadius * Math.sin(bimPhi) * Math.cos(bimTheta);
+            camera.lookAt(0, 0.35, 0);
+
+            updateProjectedRoomLabels();
+            renderer.render(scene, camera);
+          }
+          animateBim();
+        })();
+
+        // =================================================================
+        // 5. DIAGNOSTIC BRIEFING FORM SUBMISSION HANDLER
+        // =================================================================
+        const briefingForm = document.getElementById("briefing-form");
+        const formFeedback = document.getElementById("form-feedback");
+        if (briefingForm && formFeedback) {
+          briefingForm.addEventListener("submit", (e) => {
+            e.preventDefault();
+            formFeedback.classList.remove("hidden");
+            briefingForm.reset();
+          });
+        }
+      });
+    </script>
+  </body>
+</html>
